@@ -1,4 +1,4 @@
-# Every push to main builds Windows and macOS and publishes them as a new release, named after
+# Every push to main builds Windows (macOS is off for now) and publishes them as a new release, named after
 # a food in alphabetical order (ULTRA 1 · Apple, ULTRA 2 · Banana, …) so releases are easy to
 # tell apart and the newer one is obvious. The newest is GitHub's "latest" release, so the
 # README's download links and ULTRA's "check for updates" always find it.
@@ -62,7 +62,10 @@ jobs:
           name: windows
           path: ULTRA-windows-x64.exe
 
+  # The Mac build is off for now (Windows only). To bring it back: delete the `if: false` line,
+  # add macos back to the release job's needs, and add ULTRA-macos.zip and its note back below.
   macos:
+    if: false
     needs: name
     runs-on: macos-latest
     env:
@@ -86,7 +89,7 @@ jobs:
           path: ULTRA-macos.zip
 
   release:
-    needs: [name, windows, macos]
+    needs: [name, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -101,13 +104,12 @@ jobs:
         run: |
           # The old rolling "latest" release (from before releases had names) goes away.
           gh release delete latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" ULTRA-windows-x64.exe ULTRA-macos.zip \
+          gh release create "$TAG" ULTRA-windows-x64.exe \
             --title "$TITLE" \
             --target "$GITHUB_SHA" \
             --latest \
             --notes "**$TITLE**, built from commit ${GITHUB_SHA::7}.
 
           - **Windows 10/11:** download \`ULTRA-windows-x64.exe\` and run it. If SmartScreen appears, click *More info → Run anyway*. Already using ULTRA? Settings → updates → **update now** installs it in place.
-          - **macOS 11+ (early preview):** download \`ULTRA-macos.zip\`, drag the app to Applications, then right-click → Open the first time.
 
           See the [README](https://github.com/skhshths/ULTRA#readme) for help getting started."
