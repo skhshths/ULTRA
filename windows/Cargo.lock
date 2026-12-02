@@ -2829,6 +2829,7 @@ dependencies = [
  "sha2",
  "tao",
  "tungstenite",
+ "url",
  "webview2-com",
  "windows",
  "windows-core",

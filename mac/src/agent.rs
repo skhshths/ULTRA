@@ -482,17 +482,16 @@ fn trimmed(messages: &[Value], keep: usize) -> Vec<Value> {
     m
 }
 
-/// The host part of a URL, lowercased, without port, brackets or trailing dot.
+/// The host of a URL as a browser sees it (WHATWG parsing: `\` is `/`, 2130706433 is an IPv4
+/// address, and so on), lowercased, without brackets or a trailing dot. Empty when it can't be
+/// parsed (which counts as local, so it's refused).
 fn url_host(url: &str) -> String {
-    let rest = url.split_once("://").map_or(url, |(_, r)| r);
-    let auth = rest.split(['/', '?', '#']).next().unwrap_or("");
-    let host = auth.rsplit_once('@').map_or(auth, |(_, h)| h).to_ascii_lowercase();
-    let host = if let Some(h) = host.strip_prefix('[') {
-        h.split(']').next().unwrap_or("").to_string()
-    } else {
-        host.rsplit_once(':').filter(|(_, p)| p.bytes().all(|b| b.is_ascii_digit())).map_or(host.clone(), |(h, _)| h.to_string())
-    };
-    host.trim_end_matches('.').to_string()
+    match url::Url::parse(url).ok().and_then(|u| u.host().map(|h| h.to_owned())) {
+        Some(url::Host::Domain(d)) => d.to_ascii_lowercase().trim_end_matches('.').to_string(),
+        Some(url::Host::Ipv4(ip)) => ip.to_string(),
+        Some(url::Host::Ipv6(ip)) => ip.to_string(),
+        None => String::new(),
+    }
 }
 
 /// An address on this computer or the local network (loopback, private, link-local, CGNAT, ULA…).
@@ -933,7 +932,7 @@ impl App {
         }
         // However it got there (a link, a redirect), the AI doesn't read or work pages on this
         // computer or the local network.
-        if local_address(url) && crate::localai::test_port().is_none() {
+        if (local_address(url) || resolves_local(url)) && crate::localai::test_port().is_none() {
             return Err("refused: that tab is on an address on this computer or the local network, which the AI doesn't use".into());
         }
         self.agent_wake(i);
@@ -972,6 +971,8 @@ impl App {
         }
         // A page could tell the model to open the router, the AI engine or other things on this
         // computer or network: the AI only goes to the public web (the person can open those).
+        // Load exactly what was checked: the URL as parsed and re-serialized.
+        let u = url::Url::parse(&u).map(|p| p.to_string()).map_err(|_| "that isn't a web address the AI can open".to_string())?;
         if (local_address(&u) || resolves_local(&u)) && crate::localai::test_port().is_none() {
             return Err("refused: the AI doesn't open addresses on this computer or the local network; ask the person to open it".into());
         }
@@ -1266,7 +1267,8 @@ mod tests {
         assert_eq!((s, v["a"].as_i64()), (200, Some(1)));
         assert!(model_ok("qwen3:8b") && !model_ok("bad model") && !model_ok(""));
         for u in ["http://localhost:11439/api", "http://127.0.0.1/", "http://192.168.1.1/admin", "http://10.0.0.5", "http://[::1]:80/",
-            "http://router/", "http://nas.local/", "http://2130706433/", "http://0x7f.0x0.0x0.0x1/", "http://169.254.169.254/latest", "http://user@172.16.0.1/"] {
+            "http://router/", "http://nas.local/", "http://2130706433/", "http://0x7f.0x0.0x0.0x1/", "http://169.254.169.254/latest", "http://user@172.16.0.1/",
+            "http://127.0.0.1\\@example.com/", "http://example.com@127.0.0.1/", "http://0177.0.0.1/", "http://[::ffff:10.0.0.1]/", "not a url"] {
             assert!(local_address(u), "{u}");
         }
         for u in ["https://example.com/", "https://ace.ad/", "https://www.google.com/search?q=a", "http://8.8.8.8/", "https://deadbeef.cafe:8443/x"] {

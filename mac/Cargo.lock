@@ -2906,6 +2906,7 @@ dependencies = [
  "sha2",
  "tao",
  "tungstenite",
+ "url",
  "wry",
 ]
 
