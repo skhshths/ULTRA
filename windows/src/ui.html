@@ -522,6 +522,12 @@ body.bmbar #bmbar { display: flex; }
 .am code { background: #1f1f1f; padding: 0 4px; font: 12px Consolas, monospace; }
 #aiempty { margin: auto; max-width: 470px; text-align: center; color: var(--dim); font-size: 12px; line-height: 1.8; }
 #aiempty b { color: var(--fg); font-weight: 500; }
+#aiplan { display: none; margin: 0 18px 8px; padding: 8px 12px; border: 1px solid #242424; background: #141414; font-size: 12px; line-height: 1.7; }
+#aiplan.on { display: block; }
+#aiplan .ph { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 2px; }
+#aiplan .ps { color: #bdbdbd; }
+#aiplan .ps.done { color: #5f5f5f; text-decoration: line-through; }
+#aiplan .ps.now { color: var(--acc); }
 #aiwork { display: none; padding: 0 18px 8px; color: var(--acc); font-size: 11px; }
 #ai.busy #aiwork { display: block; animation: aipulse 1.6s ease-in-out infinite; }
 #aikeyrow { display: none; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid #1f1f1f; color: var(--dim); font-size: 11px; }
@@ -790,6 +796,7 @@ body.noscs .hp .scs { display: none; }
 <div id="ai" class="ovl" tabindex="-1"><div id="aibox">
   <div id="aihd"><b>✳ AI</b><span id="aisub"></span><span class="sp"></span><select id="aimodel" title="model"></select><button id="ainew" title="clear the chat and start over">new chat</button><button id="aiclose" title="close (ctrl+` or esc) · the AI keeps working">✕</button></div>
   <div id="ailog"></div>
+  <div id="aiplan"></div>
   <div id="aiwork"></div>
   <div id="aisetup"><div class="t"></div><div class="bar"><b></b></div><button id="aisetupgo" class="pri">set up the free AI</button></div>
   <div id="aiin"><textarea id="aiq" rows="1" placeholder="ask the AI to do something with the tabs in this workspace…" spellcheck="false"></textarea><button id="aistop">stop</button><button id="aigo" class="pri">send</button></div>
@@ -2589,6 +2596,11 @@ function drawAi(bottom) {
   if (AI.model && sel.value !== AI.model) sel.value = AI.model;
   sel.style.display = ms.length > 1 ? '' : 'none';
   setText($('#aisub'), AI.sub || '');
+  // The AI's checklist for a bigger task: done steps struck through, the current one highlighted.
+  const plan = AI.plan || [], pl = $('#aiplan'), cur = plan.findIndex((p) => !p[1]);
+  pl.classList.toggle('on', plan.length > 0);
+  const ph = plan.length ? `<div class="ph">plan · ${plan.filter((p) => p[1]).length} of ${plan.length} done</div>` + plan.map(([t, d], i) => `<div class="ps${d ? ' done' : i === cur && AI.busy ? ' now' : ''}">${d ? '☑' : i === cur && AI.busy ? '▸' : '☐'} ${esc(t)}</div>`).join('') : '';
+  if (pl.innerHTML !== ph) pl.innerHTML = ph;
   setText($('#aiwork'), AI.busy ? `working… ${AI.steps || 0} step${AI.steps === 1 ? '' : 's'} so far · you can close this, it keeps going` : '');
   // Setup: one button, then a progress bar.
   const su = AI.setup, card = $('#aisetup'), go = $('#aisetupgo');
