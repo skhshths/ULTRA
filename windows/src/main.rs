@@ -30,6 +30,7 @@ mod reentry;
 mod slideshow;
 mod spectrum;
 mod updater;
+mod agent;
 mod stats;
 
 use std::{
@@ -203,6 +204,10 @@ enum UserEvent {
     Failed(u64, i32),
     /// A link handed over by another app (or a second launch): URL, or empty to come forward.
     Open(String),
+    /// Claude's answer to request `seq` (agent.rs).
+    Claude(u64, Result<Value, String>),
+    /// A page's answer to one of Claude's tool scripts: (seq, JSON).
+    ClaudeTool(u64, String),
 }
 
 /// A closed tab, remembered so ctrl+shift+t can put it back: its page, workspace, place in
@@ -525,6 +530,8 @@ struct App {
     pull_at: std::cell::Cell<Option<(f64, f64)>>,
     /// A gap-drag is previewing a snap: pages are hidden while the outlines show.
     snapping: bool,
+    /// Claude: the chat and the run in progress (agent.rs).
+    agent: agent::Agent,
     /// A text box in ULTRA's own UI has the keyboard (hover-to-focus must not take it away).
     ui_typing: bool,
     coffee: bool,
@@ -726,6 +733,26 @@ fn reset_history(v: &WebView) {
 }
 
 /// Freeze a hidden tab's renderer; WebView2 resumes it automatically when shown.
+/// Wake a renderer frozen by `try_suspend` (Claude is about to use the tab).
+fn resume_view(v: &WebView) {
+    if let Ok(w) = v.webview().cast::<ICoreWebView2_3>() {
+        unsafe {
+            let _ = w.Resume();
+        }
+    }
+}
+
+/// Call a DevTools protocol method on a page; `done` gets its answer.
+fn devtools(v: &WebView, method: &str, params: &str, done: impl FnOnce(Result<String, String>) + 'static) {
+    let h = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |r, json| {
+        done(r.map(|_| json).map_err(|e| e.message().to_string()));
+        Ok(())
+    }));
+    unsafe {
+        let _ = v.webview().CallDevToolsProtocolMethod(&HSTRING::from(method), &HSTRING::from(params), &h);
+    }
+}
+
 fn try_suspend(v: &WebView) {
     if let Ok(w) = v.webview().cast::<ICoreWebView2_3>() {
         let h = TrySuspendCompletedHandler::create(Box::new(|_, _| Ok(())));
@@ -924,6 +951,7 @@ fn shortcut(vk: u32, ctrl: bool, shift: bool, alt: bool) -> Option<String> {
         (false, false, None, Some('D')) => "bookmark".into(),
         (false, false, Some(d), _) => format!("tab:{d}"),
         (false, false, None, None) if vk == 0x09 => "tabpull".into(),
+        (false, false, None, None) if vk == 0xC0 => "claude".into(),
         (false, false, None, None) if vk == 0xBC => "settings".into(),
         _ => return None,
     })
@@ -2466,6 +2494,9 @@ impl App {
         if self.booting {
             d = d.min(self.boot_until);
         }
+        if let Some(t) = self.agent.due {
+            d = d.min(t);
+        }
         if let Some(t) = self.refocus_at {
             d = d.min(t);
         }
@@ -2987,7 +3018,7 @@ impl App {
             }
             match msg {
                 "new" | "close" | "next" | "prev" | "reopen" | "back" | "fwd" | "friends" | "focusurl" | "overview" | "settings"
-                | "palette" | "mvnew" | "closeat" | "hideat" | "tabsearch" | "find" | "omnibar" | "layouts" | "tabpull" | "zoom" | "lock" | "bookmark" | "reader" | "blankat" | "downloads" | "reload" => {
+                | "palette" | "mvnew" | "closeat" | "hideat" | "tabsearch" | "find" | "omnibar" | "layouts" | "tabpull" | "claude" | "zoom" | "lock" | "bookmark" | "reader" | "blankat" | "downloads" | "reload" => {
                     self.command(msg, &Value::Null)
                 }
                 _ => {}
@@ -3478,7 +3509,8 @@ impl App {
                 self.place_at_cursor(id);
                 self.pull_at.set(None);
             }
-            "overview" | "settings" | "palette" | "urlpanel" | "downloads" | "friends" | "tabsearch" | "omnibar" | "layouts" => {
+            "aisend" | "aistop" | "ainew" | "aikey" | "aimodel" | "aistate" => self.agent_cmd(cmd, arg),
+            "overview" | "settings" | "palette" | "urlpanel" | "downloads" | "friends" | "tabsearch" | "omnibar" | "layouts" | "claude" => {
                 // These panels cover the content area, so pages are hidden while open.
                 let on = arg.as_bool().unwrap_or(!self.overlay);
                 self.overlay = on;
@@ -3487,6 +3519,9 @@ impl App {
                     let _ = self.ui.focus();
                     let _ = self.ui.evaluate_script(&format!("ultra.{cmd}(true)"));
                 } else {
+                    if cmd == "claude" {
+                        let _ = self.ui.evaluate_script("ultra.claude(false)");
+                    }
                     self.focus_active();
                 }
             }
@@ -4267,6 +4302,8 @@ impl App {
                 }
             }
             UserEvent::Procs(p) => self.on_procs(p),
+            UserEvent::Claude(seq, r) => self.agent_reply(seq, r),
+            UserEvent::ClaudeTool(seq, r) => self.agent_js_done(seq, r),
             UserEvent::Find(r) => {
                 let _ = self.ui.evaluate_script(&format!("ultra.findResult({})", json!(r)));
             }
@@ -4623,6 +4660,7 @@ fn main() {
         hover: None,
         pull_at: std::cell::Cell::new(None),
         snapping: false,
+        agent: Default::default(),
         ui_typing: false,
         coffee: false,
         glance: None,
@@ -4772,6 +4810,7 @@ fn main() {
                 if now >= app.audio_at {
                     app.poll_audio(now);
                 }
+                app.agent_poll(now);
                 if app.refocus_at.is_some_and(|t| now >= t) {
                     app.refocus_at = None;
                     app.restore_focus();

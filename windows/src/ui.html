@@ -501,6 +501,46 @@ body.bmbar #bmbar { display: flex; }
 #dlbtn.ping { animation: dlping .8s var(--ease) 2; }
 @keyframes dlping { 50% { color: var(--acc); text-shadow: 0 0 10px var(--acc); } }
 #dl { display: grid; place-items: center; background: rgba(20,20,20,.7); }
+/* Claude (ctrl+`) */
+#ai { display: flex; justify-content: center; background: rgba(16,16,16,.94); }
+#aibox { width: min(880px, 96%); height: 100%; display: flex; flex-direction: column; background: #141414; border-left: 1px solid #222; border-right: 1px solid #222;
+  transform: translateY(-6px); transition: transform var(--med) var(--ease); }
+#ai.on #aibox { transform: none; }
+#aihd { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #1f1f1f; font-size: 11px; color: var(--dim); }
+#aihd b { color: var(--acc); font-size: 13px; font-weight: 600; }
+#aihd .sp { flex: 1; }
+#ai select, #ai button { background: #1b1b1b; border: 1px solid #2c2c2c; color: var(--fg); font-size: 11px; font-family: inherit; padding: 4px 9px; cursor: pointer; outline: 0; }
+#ai button:hover, #ai select:hover { border-color: #444; }
+#ai button.pri { border-color: var(--acc); color: var(--acc); }
+#ailog { flex: 1; overflow-y: auto; padding: 18px 18px 8px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.55; }
+.am { max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.am.you { align-self: flex-end; background: #1d1d1d; border: 1px solid #2a2a2a; padding: 7px 12px; }
+.am.claude { color: #dcdcdc; }
+.am.tool { color: #5f5f5f; font: 11px Consolas, monospace; margin: -4px 0; }
+.am.note { color: var(--dim); font-size: 11px; font-style: italic; }
+.am.error { color: #e0806e; font-size: 12px; }
+.am code { background: #1f1f1f; padding: 0 4px; font: 12px Consolas, monospace; }
+#aiempty { margin: auto; max-width: 470px; text-align: center; color: var(--dim); font-size: 12px; line-height: 1.8; }
+#aiempty b { color: var(--fg); font-weight: 500; }
+#aiwork { display: none; padding: 0 18px 8px; color: var(--acc); font-size: 11px; }
+#ai.busy #aiwork { display: block; animation: aipulse 1.6s ease-in-out infinite; }
+#aikeyrow { display: none; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid #1f1f1f; color: var(--dim); font-size: 11px; }
+#ai.nokey #aikeyrow, #ai.keyedit #aikeyrow { display: flex; }
+#aikeyrow .w { flex-basis: 100%; }
+#aikey { flex: 1; min-width: 240px; background: #101010; border: 1px solid #2c2c2c; color: var(--fg); font: 12px Consolas, monospace; padding: 7px 10px; outline: 0; }
+#aikey:focus, #aiq:focus { border-color: var(--acc); }
+#aiin { display: flex; align-items: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid #1f1f1f; }
+#aiq { flex: 1; resize: none; min-height: 38px; max-height: 30vh; background: #101010; border: 1px solid #2c2c2c; color: var(--fg); font: 13px Consolas, monospace; padding: 9px 10px; outline: 0; }
+#ai.nokey #aiin { opacity: .4; pointer-events: none; }
+#aistop { display: none; }
+#ai.busy #aistop { display: inline-block; }
+#ai .pft { padding: 0 16px 10px; }
+#aibtn { display: none; position: relative; color: var(--acc); font-size: 13px; padding: 2px 6px; cursor: pointer; }
+#aibtn.busy, #aibtn.unread { display: inline-block; }
+#aibtn.busy { animation: aipulse 1.4s ease-in-out infinite; }
+#aibtn i { position: absolute; top: 1px; right: 0; width: 6px; height: 6px; border-radius: 3px; background: var(--acc); display: none; }
+#aibtn.unread i { display: block; }
+@keyframes aipulse { 50% { opacity: .35; } }
 #frbtn { position: relative; color: var(--dim); font-size: 12px; padding: 4px 6px; cursor: default; transition: color var(--fast); }
 #frbtn:hover, #frbtn.on { color: var(--acc); }
 #frbtn i { position: absolute; top: 0; right: -2px; min-width: 12px; height: 12px; padding: 0 3px; border-radius: 6px; background: var(--acc);
@@ -614,7 +654,7 @@ body.noscs .hp .scs { display: none; }
   <div id="urlwrap"><span class="p">›</span><input id="url" spellcheck="false" autocomplete="off"><span id="shield" style="display:none"></span><span id="star" title="bookmark (ctrl+d)">☆</span></div><div id="findbar"><span class="p">⌕</span><input id="findq" placeholder="find in page" spellcheck="false" autocomplete="off"><span id="findn"></span><span class="fb" id="find-prev" title="previous (shift+enter)">↑</span><span class="fb" id="find-next" title="next (enter)">↓</span><span class="fb" id="find-x" title="close (esc)">✕</span></div>
   <span id="zoomchip" class="chip" title="unzoom (ctrl+shift+f)">⛶ zoom</span>
   <span id="stats"></span><span id="trim" class="chip" title="put every hidden tab to sleep">trim</span>
-  <span id="clock"></span><span id="frbtn" title="friends & chat (ctrl+shift+c)">@<i></i></span><span id="dlbtn" title="downloads (ctrl+j)"><i><b></b></i>↓</span><span id="cfgbtn" title="settings (ctrl+,)"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="display:block"><path fill="currentColor" d="M9.4 1.2l.4 1.7c.4.1.8.3 1.1.5l1.5-.9 1.3 1.3-.9 1.5c.2.3.4.7.5 1.1l1.7.4v1.9l-1.7.4c-.1.4-.3.8-.5 1.1l.9 1.5-1.3 1.3-1.5-.9c-.3.2-.7.4-1.1.5l-.4 1.7H7.5l-.4-1.7c-.4-.1-.8-.3-1.1-.5l-1.5.9-1.3-1.3.9-1.5c-.2-.3-.4-.7-.5-1.1L1.9 9V7.1l1.7-.4c.1-.4.3-.8.5-1.1l-.9-1.5 1.3-1.3 1.5.9c.3-.2.7-.4 1.1-.5l.4-1.7h1.9zM8.5 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/></svg></span>
+  <span id="clock"></span><span id="aibtn" title="Claude (ctrl+`)">✳<i></i></span><span id="frbtn" title="friends & chat (ctrl+shift+c)">@<i></i></span><span id="dlbtn" title="downloads (ctrl+j)"><i><b></b></i>↓</span><span id="cfgbtn" title="settings (ctrl+,)"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="display:block"><path fill="currentColor" d="M9.4 1.2l.4 1.7c.4.1.8.3 1.1.5l1.5-.9 1.3 1.3-.9 1.5c.2.3.4.7.5 1.1l1.7.4v1.9l-1.7.4c-.1.4-.3.8-.5 1.1l.9 1.5-1.3 1.3-1.5-.9c-.3.2-.7.4-1.1.5l-.4 1.7H7.5l-.4-1.7c-.4-.1-.8-.3-1.1-.5l-1.5.9-1.3-1.3.9-1.5c-.2-.3-.4-.7-.5-1.1L1.9 9V7.1l1.7-.4c.1-.4.3-.8.5-1.1l-.9-1.5 1.3-1.3 1.5.9c.3-.2.7-.4 1.1-.5l.4-1.7h1.9zM8.5 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/></svg></span>
   <div class="wc"><div id="wmin">─</div><div id="wmax">□</div><div id="wq" class="q">✕</div></div>
 </div>
 <div id="bmbar"></div><div id="coffee"><span class="msg">☕ <b>enjoying ULTRA?</b> it's made by a tiny team. if it's saved you some time, you can buy us a coffee.</span>
@@ -741,6 +781,14 @@ body.noscs .hp .scs { display: none; }
   <div class="oin"><span class="oic">⌕</span><input id="omq" placeholder="search, type an address, or find a tab, bookmark, page or command" spellcheck="false" autocomplete="off"></div>
   <div id="omlist"></div>
   <div class="oft"><span><b>enter</b> open</span><span><b>shift+enter</b> new tab</span><span><b>↑↓</b> choose</span><span><b>esc</b> close</span></div>
+</div></div>
+<div id="ai" class="ovl" tabindex="-1"><div id="aibox">
+  <div id="aihd"><b>✳ Claude</b><span id="aisub"></span><span class="sp"></span><select id="aimodel" title="model"></select><button id="ainew" title="clear the chat and start over">new chat</button><button id="aikeybtn" title="change or remove your API key">key</button><button id="aiclose" title="close (ctrl+` or esc) · Claude keeps working">✕</button></div>
+  <div id="ailog"></div>
+  <div id="aiwork"></div>
+  <div id="aikeyrow"><span class="w">Claude uses your own Anthropic API key (create one at console.anthropic.com). It's stored encrypted on this computer and only ever sent to api.anthropic.com; usage is billed to your account.</span><input id="aikey" type="password" placeholder="paste your API key (sk-ant-…) and press enter" spellcheck="false" autocomplete="off"><button id="aikeysave" class="pri">save</button><button id="aikeydel">remove key</button></div>
+  <div id="aiin"><textarea id="aiq" rows="1" placeholder="ask Claude to do something with the tabs in this workspace…" spellcheck="false"></textarea><button id="aistop">stop</button><button id="aigo" class="pri">send</button></div>
+  <div class="pft">enter send · shift+enter new line · esc close · ctrl+` toggle · Claude keeps working while this is closed</div>
 </div></div>
 <div id="tp" class="ovl" tabindex="-1"><div id="tpbox"><div class="tphd">pull a tab here</div><div id="tplist"></div><div class="tpft">click · 1‥9 · enter · esc</div></div></div>
 <div id="lo" class="ovl" tabindex="-1"><div class="pbox">
@@ -935,7 +983,7 @@ window.ultra = {
     sgTyped = true; sgAsk(q);
   },
 };
-const anyOverlay = () => ovOn || cfgOn || palOn || dlOn || frOn || tourOn || !!lockMode;
+const anyOverlay = () => ovOn || cfgOn || palOn || dlOn || frOn || tourOn || aiOn || !!lockMode;
 // Glance: the page floats natively inside this frame; the strip above it names it and offers keep / close.
 function renderGlance() {
   const g = S.glance, on = !!g && !anyOverlay();
@@ -989,6 +1037,7 @@ function applyCfg(c) {
   $('#seg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.e === (c.search || 'duckduckgo')));
 }
 function setCfg(on) {
+  if (on && aiOn) setAi(false);
   cfgOn = on;
   $('#cfg').classList.toggle('on', on);
   $('#cfgbtn').classList.toggle('on', on);
@@ -1123,6 +1172,7 @@ function renderDl() {
   $('#dl-clear').style.visibility = items.some((d) => d.s !== 'active' && d.s !== 'paused') ? '' : 'hidden';
 }
 function setDl(on) {
+  if (on && aiOn) setAi(false);
   dlOn = on;
   $('#dl').classList.toggle('on', on);
   $('#dlbtn').classList.toggle('on', on);
@@ -1181,6 +1231,7 @@ function renderFr() {
   frShown = sig;
 }
 function setFr(on) {
+  if (on && aiOn) setAi(false);
   frOn = on;
   $('#fr').classList.toggle('on', on);
   $('#frbtn').classList.toggle('on', on);
@@ -1233,7 +1284,7 @@ $('#dl-clear').onclick = () => send('dl', ['clear', 0]);
   const groups = [
     ['TABS', [[`${M}+t`, 'new tab'], [`${M}+w`, 'close tab'], [`${M}+shift+t`, 'reopen closed tab'], [`${M}+1‥8`, 'jump to tab'],
       [`${M}+9`, 'last tab'], ['middle-click', 'close a tab'], ['right-click', 'put a tab to sleep']]],
-    ['PANES', [[`${M}+shift+e`, 'new pane at cursor'], ['ctrl+tab', 'pull a tab to cursor (list at the mouse)'], [`${M}+shift+w`, 'close pane at cursor'], [`${M}+shift+a`, 'search every tab'], [`${M}+shift+b`, 'find in page'], [`${M}+shift+o`, 'save / open layouts'], [`${M}+shift+q`, 'hide pane, keep its tab'],
+    ['PANES', [[`${M}+shift+e`, 'new pane at cursor'], ['ctrl+tab', 'pull a tab to cursor (list at the mouse)'], [`${M}+shift+w`, 'close pane at cursor'], [`${M}+shift+a`, 'search every tab'], [`${M}+shift+b`, 'find in page'], [`${M}+shift+o`, 'save / open layouts'], ['ctrl+`', 'Claude: chat that can use your tabs'], [`${M}+shift+q`, 'hide pane, keep its tab'],
       [`${M}+shift+r`, 'blank tab at cursor'], [`${M}+shift+f`, 'zoom pane at cursor'], [`${M}+${A}+arrows`, 'move focus between panes'],
       ['click', 'focus a pane'], ['drag a gap', 'snap the pane beside it along the whole side']]],
     ['WORKSPACES', [[`${M}+${A}+1‥9`, 'switch workspace'], [`${M}+${A}+shift+1‥9`, 'send tab to workspace'],
@@ -1463,6 +1514,7 @@ const CMDS = [
 ];
 let palItems = [], palSel = 0;
 function setPal(on) {
+  if (on && aiOn) setAi(false);
   palOn = on;
   $('#pal').classList.toggle('on', on);
   if (on) {
@@ -1475,6 +1527,7 @@ function closePal() { setPal(false); send('palette', false); }
 // ── tab search (ctrl+shift+a): every tab, awake or asleep, in every workspace ──
 let tsOn = false, tsItems = [], tsSel = 0;
 function setTs(on) {
+  if (on && aiOn) setAi(false);
   tsOn = on;
   $('#ts').classList.toggle('on', on);
   if (on) {
@@ -1493,6 +1546,7 @@ const ENGINES = { google: 'Google', bing: 'Bing', brave: 'Brave Search', duckduc
 let omniOn = false, omniItems = [], omniSel = 0, omniHist = [], omniQ = '', omniTimer = 0;
 const looksLikeUrl = (q) => /^(https?:\/\/|ultra:|file:|about:|localhost(:\d+)?(\/|$))/i.test(q) || (!/\s/.test(q) && /^[^\s/]+\.[a-z]{2,}(:\d+)?(\/.*)?$/i.test(q));
 function setOmni(on) {
+  if (on && aiOn) setAi(false);
   omniOn = on;
   $('#omni').classList.toggle('on', on);
   if (on) {
@@ -1599,6 +1653,7 @@ $('#ts').addEventListener('mousedown', (e) => { if (e.target.id === 'ts') closeT
 // ── layouts (ctrl+shift+o): save this workspace's panes and tabs under a name, or open a saved one ──
 let loOn = false, loItems = [], loSel = 0;
 function setLo(on) {
+  if (on && aiOn) setAi(false);
   loOn = on;
   $('#lo').classList.toggle('on', on);
   if (on) {
@@ -1658,6 +1713,7 @@ $('#lo').addEventListener('mousedown', (e) => { if (e.target.id === 'lo') closeL
 // pick (click, its number, or enter) is pulled into the pane that was under the mouse. ──
 let tpOn = false, tpItems = [], tpSel = 0, tpAt = [-1, -1];
 function setTp(on, x, y) {
+  if (on && aiOn) setAi(false);
   tpOn = on;
   $('#tp').classList.toggle('on', on);
   if (on) {
@@ -1832,6 +1888,7 @@ let tourOn = false, tStep = 0, tBase = null, tDone = false, tTimer = 0, mouse = 
 const seen = new Set();
 
 function setTour(on) {
+  if (on && aiOn) setAi(false);
   if (on === tourOn) { if (on) drawTour(); return; }
   tourOn = on;
   $('#tour').classList.toggle('on', on);
@@ -2283,6 +2340,7 @@ ultra.snapPreview = (boxes) => {
 };
 
 function setOv(on) {
+  if (on && aiOn) setAi(false);
   ovOn = on;
   $('#ov').classList.toggle('on', on);
   if (on) { if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); $('#ovq').value = ''; ovSel = S.a; drawOv(); setTimeout(() => $('#ovq').focus(), 0); }
@@ -2491,6 +2549,86 @@ $('#wq').onclick = () => send('quit');
 document.querySelectorAll('.rz').forEach((r) => r.addEventListener('mousedown', (e) => { if (e.button === 0) send('resize', r.dataset.d); }));
 document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input')) e.preventDefault(); });
 
+// ── Claude (ctrl+`): a full-page chat with Claude, which can see and use this workspace's tabs.
+// The run itself lives in ULTRA (agent.rs), so it keeps going while this is closed; the ✳ in the
+// top bar pulses while it works and gets a dot when it has answered. ──
+var aiOn = false; let AI = { log: [], busy: false, key: false, models: [] }, aiSeen = 0;
+function setAi(on) {
+  aiOn = on;
+  $('#ai').classList.toggle('on', on);
+  if (on) {
+    if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (frOn) setFr(false); if (tourOn) setTour(false);
+    if (tsOn) setTs(false); if (loOn) setLo(false); if (tpOn) setTp(false); if (omniOn) setOmni(false);
+    aiSeen = (AI.log || []).length;
+    $('#aibtn').classList.remove('unread');
+    send('aistate');
+    drawAi(true);
+    setTimeout(() => (AI.key ? $('#aiq') : $('#aikey')).focus(), 0);
+  } else { $('#aiq').blur(); $('#aikey').blur(); $('#ai').classList.remove('keyedit'); }
+  renderPanes();
+}
+function closeAi() { setAi(false); send('claude', false); }
+const aiFmt = (t) => esc(t).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+function drawAi(bottom) {
+  const box = $('#ai'), lg = $('#ailog'), log = AI.log || [];
+  box.classList.toggle('busy', !!AI.busy);
+  box.classList.toggle('nokey', !AI.key);
+  const near = bottom || lg.scrollHeight - lg.scrollTop - lg.clientHeight < 90;
+  lg.innerHTML = log.length ? log.map((m) => `<div class="am ${esc(m.r)}">${m.r === 'tool' ? '› ' : ''}${aiFmt(m.t)}</div>`).join('')
+    : `<div id="aiempty"><b>Claude can use the tabs in this workspace.</b><br>Ask it to look something up, compare pages, fill in a search, or work through a site: it opens tabs, reads pages, clicks and types, and you can watch it in your panes.<br>It asks before sending, buying, deleting or submitting your details, and never types passwords or payment details.${AI.private ? '<br><br>It doesn\'t work in the private workspace.' : ''}</div>`;
+  if (near) lg.scrollTop = lg.scrollHeight;
+  const sel = $('#aimodel'), ms = AI.models || [];
+  if (sel.options.length !== ms.length) sel.innerHTML = ms.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
+  if (AI.model && sel.value !== AI.model) sel.value = AI.model;
+  setText($('#aisub'), AI.key ? `key …${AI.hint || ''}` : 'no API key yet');
+  setText($('#aiwork'), AI.busy ? `working… ${AI.steps || 0} step${AI.steps === 1 ? '' : 's'} so far · you can close this, it keeps going` : '');
+}
+ultra.claude = (on) => setAi(on);
+ultra.claudeState = (st) => {
+  AI = st || AI;
+  const n = (AI.log || []).length;
+  if (aiOn) aiSeen = n;
+  aiSeen = Math.min(aiSeen, n);
+  const btn = $('#aibtn');
+  btn.classList.toggle('busy', !!AI.busy);
+  btn.classList.toggle('unread', !aiOn && (AI.log || []).slice(aiSeen).some((m) => m.r === 'claude' || m.r === 'error'));
+  btn.title = AI.busy ? 'Claude is working (ctrl+`)' : 'Claude answered (ctrl+`)';
+  drawAi(false);
+};
+function aiSend() {
+  const q = $('#aiq'), v = q.value.trim();
+  if (!v) return;
+  q.value = ''; q.style.height = '';
+  send('aisend', v);
+}
+function aiKey() {
+  const k = $('#aikey'), v = k.value.trim();
+  k.value = '';
+  if (!v) return;
+  $('#ai').classList.remove('keyedit');
+  send('aikey', v);
+  setTimeout(() => $('#aiq').focus(), 0);
+}
+$('#aiq').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { aiSend(); e.preventDefault(); }
+  else if (e.key === 'Escape') { closeAi(); e.preventDefault(); e.stopPropagation(); }
+});
+$('#aiq').addEventListener('input', () => { const q = $('#aiq'); q.style.height = ''; q.style.height = Math.min(q.scrollHeight + 2, innerHeight * 0.3) + 'px'; });
+$('#aikey').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { aiKey(); e.preventDefault(); }
+  else if (e.key === 'Escape') { closeAi(); e.preventDefault(); e.stopPropagation(); }
+});
+$('#aigo').onclick = aiSend;
+$('#aistop').onclick = () => send('aistop');
+$('#ainew').onclick = () => { send('ainew'); $('#aiq').focus(); };
+$('#aikeybtn').onclick = () => { $('#ai').classList.toggle('keyedit'); $('#aikey').focus(); };
+$('#aikeysave').onclick = aiKey;
+$('#aikeydel').onclick = () => { send('aikey', ''); $('#ai').classList.remove('keyedit'); };
+$('#aimodel').onchange = () => send('aimodel', $('#aimodel').value);
+$('#aiclose').onclick = closeAi;
+$('#aibtn').onclick = () => aiOn ? closeAi() : send('claude', true);
+$('#ai').addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeAi(); e.preventDefault(); } });
+
 // ── shortcuts while the chrome has focus ──
 document.addEventListener('keydown', (e) => {
   const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), code = e.code || '';
@@ -2500,6 +2638,8 @@ document.addEventListener('keydown', (e) => {
   else if (c && e.altKey && digit) { m = 'ws'; a = +digit[2] - 1; }
   else if (c && e.altKey && !e.shiftKey && (code === 'Digit0' || code === 'Numpad0')) { m = 'ws'; a = 9; }
   else if (c && e.altKey && code === 'KeyL') m = 'lock';
+  else if (e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && code === 'Backquote') { if (aiOn) closeAi(); else send('claude', true); e.preventDefault(); return; }
+  else if (k === 'escape' && aiOn) { closeAi(); e.preventDefault(); return; }
   else if (c && e.shiftKey && code === 'KeyC') { if (frOn) closeFr(); else send('friends', true); e.preventDefault(); return; }
   else if (c && e.shiftKey && code === 'KeyE') m = 'mvnew';
   else if (c && e.shiftKey && code === 'KeyW') m = 'closeat';
@@ -2540,7 +2680,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.altKey && k === 'arrowleft') m = 'back';
   else if (e.altKey && k === 'arrowright') m = 'fwd';
   // Shortcuts keep the tour open (it practises on the live layout) but close the other panels.
-  if (m) { e.preventDefault(); if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); send(m, a); }
+  if (m) { e.preventDefault(); if (aiOn && m !== 'tabpull') setAi(false); if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); send(m, a); }
 }, true);
 
 // ── clock ──

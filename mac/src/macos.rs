@@ -192,6 +192,7 @@ fn vk(e: &NSEvent) -> Option<u32> {
         0x7C => Some(0x27), // right
         0x7D => Some(0x28), // down
         0x30 => Some(VK_TAB),
+        0x32 => Some(0xC0), // ` (ctrl+` opens Claude)
         0x35 => Some(VK_ESC),
         0x2B => Some(VK_COMMA),
         0x21 => Some(VK_LBRACKET),
@@ -243,7 +244,10 @@ pub fn mac_shortcut(vk: u32, cmd: bool, ctrl: bool, shift: bool, opt: bool) -> O
     if cmd && shift && vk == 'Q' as u32 {
         return None; // ⇧⌘Q is the Mac's log out; ⌃⇧Q hides a pane
     }
-    let primary = cmd || (ctrl && (shift || opt || vk == VK_TAB));
+    if cmd && vk == 0xC0 {
+        return None; // cmd+` cycles windows; Claude is ctrl+`
+    }
+    let primary = cmd || (ctrl && (shift || opt || vk == VK_TAB || vk == 0xC0));
     if let Some(m) = crate::shortcut(vk, primary, shift, opt) {
         return Some(m);
     }
