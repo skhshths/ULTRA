@@ -24,7 +24,6 @@ mod instance;
 mod layout;
 mod library;
 mod pages;
-mod social;
 mod privacy;
 mod reentry;
 mod slideshow;
@@ -193,8 +192,6 @@ enum UserEvent {
     DlState(u64, downloads::State, String),
     /// "Check for updates" finished: state for settings, and the update to install if any.
     UpdateChecked(Value, Option<updater::Update>, bool),
-    /// A frame from the friends & chat server (or the connection's status).
-    Social(Value),
     /// A page entered (true) or left (false) fullscreen, e.g. a YouTube video.
     PageFullscreen(u64, bool),
     /// An update was downloaded and swapped in (the exe to restart from), or failed.
@@ -476,8 +473,8 @@ struct App {
     win_focused: bool,
     /// This computer's ULTRA ID, once made.
     me: Option<identity::Identity>,
-    /// Friends & chat (needs an ULTRA ID).
-    social: social::Social,
+    /// Test runs skip the ULTRA ID screen (testing builds only).
+    skip_id: bool,
     /// The tab whose page is fullscreen right now: it covers the whole screen, chrome and all.
     page_full: Option<u64>,
     /// A newer build found by "check for updates", ready to install.
@@ -687,14 +684,6 @@ fn lerp(a: R, b: R, t: f64) -> R {
 fn popin(r: R) -> R {
     let (cx, cy) = r.center();
     R { x: cx - r.w * 0.45, y: cy - r.h * 0.45, w: r.w * 0.9, h: r.h * 0.9 }
-}
-
-/// Open a mailto: link in the default mail app.
-fn open_mail(url: &str) {
-    use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
-    unsafe {
-        ShellExecuteW(None, &HSTRING::from("open"), &HSTRING::from(url), windows_core::PCWSTR::null(), windows_core::PCWSTR::null(), SW_SHOWNORMAL);
-    }
 }
 
 fn playing_audio(v: &WebView) -> bool {
@@ -936,7 +925,6 @@ fn shortcut(vk: u32, ctrl: bool, shift: bool, alt: bool) -> Option<String> {
         (false, true, None, Some('F')) => "zoom".into(),
         (false, true, None, Some('P')) => "palette".into(),
         (false, true, None, Some('E')) => "mvnew".into(),
-        (false, true, None, Some('C')) => "friends".into(),
         (false, true, None, Some('W')) => "closeat".into(),
         (false, true, None, Some('A')) => "tabsearch".into(),
         (false, true, None, Some('O')) => "layouts".into(),
@@ -1346,7 +1334,7 @@ impl App {
         let now = Instant::now();
         // Keep private pages out of screenshots and screen sharing while that workspace is shown.
         privacy::exclude_from_capture(self.window.hwnd() as isize, self.ws == PRIVATE_WS);
-        let hidden = self.overlay || self.snapping || self.tour || self.gate() || self.booting;
+        let hidden = self.overlay || self.snapping || self.tour || self.gate() || self.need_id() || self.booting;
         // A glance covers the layout, so the panes behind it are hidden (but stay warm).
         let covered = hidden || glance.is_some();
         let animate = animate && !covered && !self.cfg.ultraspeed;
@@ -2184,7 +2172,7 @@ impl App {
             }),
             "max": self.window.is_maximized(),
             "me": self.me,
-            "social": self.social.state(),
+            "needid": self.need_id(),
             // New-tab shortcuts (or the most visited sites until there are some).
             "sc": { "list": sc_list.iter().map(|s| json!({ "u": s.url, "t": s.title })).collect::<Vec<_>>() },
             "version": updater::version(),
@@ -2307,24 +2295,6 @@ impl App {
         } else {
             let _ = self.ui.evaluate_script(&format!("ultra.updateState({})", json!({ "s": "failed", "m": "updated · restart ULTRA to use the new build" })));
         }
-    }
-
-    /// Connect friends & chat (again), e.g. after the ULTRA ID is made or the server changes.
-    fn start_social(&mut self) {
-        let proxy = self.proxy.clone();
-        // An encrypted (wss://) address in settings is used on its own (or plain ws:// to this
-        // computer, for testing); anything else, like the unencrypted home address early builds
-        // saved, falls back to the default relay.
-        let saved = self.cfg.chatserver.trim();
-        let usable = saved.starts_with("wss://") || saved.starts_with("ws://127.0.0.1") || saved.starts_with("ws://localhost");
-        let servers = if usable && !social::DEFAULT_SERVERS.contains(&saved) {
-            vec![saved.to_string()]
-        } else {
-            social::DEFAULT_SERVERS.iter().map(|s| s.to_string()).collect()
-        };
-        self.social.start(servers, move |v| {
-            let _ = proxy.send_event(UserEvent::Social(v));
-        });
     }
 
     fn save_session(&self) {
@@ -2730,6 +2700,11 @@ impl App {
     }
 
     /// The private workspace is on screen but must not show (locked, or no password yet).
+    /// No ULTRA ID on this computer yet: ULTRA asks for one before anything else.
+    fn need_id(&self) -> bool {
+        self.me.is_none() && !self.skip_id
+    }
+
     fn gate(&self) -> bool {
         self.ws == PRIVATE_WS && (self.locked || self.cfg.privpass.is_empty())
     }
@@ -3020,7 +2995,7 @@ impl App {
                 return;
             }
             match msg {
-                "new" | "close" | "next" | "prev" | "reopen" | "back" | "fwd" | "friends" | "focusurl" | "overview" | "settings"
+                "new" | "close" | "next" | "prev" | "reopen" | "back" | "fwd" | "focusurl" | "overview" | "settings"
                 | "palette" | "mvnew" | "closeat" | "hideat" | "tabsearch" | "find" | "omnibar" | "layouts" | "tabpull" | "claude" | "zoom" | "lock" | "bookmark" | "reader" | "blankat" | "downloads" | "reload" => {
                     self.command(msg, &Value::Null)
                 }
@@ -3275,6 +3250,16 @@ impl App {
 
     /// Commands shared by the chrome UI and keyboard shortcuts forwarded from pages.
     fn command(&mut self, cmd: &str, arg: &Value) {
+        // Until there's an ULTRA ID, only making one (and the window itself, and updates) works.
+        if self.need_id()
+            && !matches!(
+                cmd,
+                "idcreate" | "typing" | "booted" | "ready" | "max" | "min" | "quit" | "move" | "resize" | "drag" | "tour" | "coffee"
+                    | "update_check" | "update_install" | "update_restart" | "update_page"
+            )
+        {
+            return self.sync();
+        }
         let n = self.tabs.len();
         let cur = self.cur();
         let ws_tabs = self.ws_tabs();
@@ -3513,7 +3498,7 @@ impl App {
                 self.pull_at.set(None);
             }
             "aisend" | "aistop" | "ainew" | "aisetup" | "aimodel" | "aistate" => self.agent_cmd(cmd, arg),
-            "overview" | "settings" | "palette" | "urlpanel" | "downloads" | "friends" | "tabsearch" | "omnibar" | "layouts" | "claude" => {
+            "overview" | "settings" | "palette" | "urlpanel" | "downloads" | "tabsearch" | "omnibar" | "layouts" | "claude" => {
                 // These panels cover the content area, so pages are hidden while open.
                 let on = arg.as_bool().unwrap_or(!self.overlay);
                 self.overlay = on;
@@ -3701,14 +3686,15 @@ impl App {
             "idcreate" => {
                 let (name, handle) = (arg[0].as_str().unwrap_or(""), arg[1].as_str().unwrap_or(""));
                 if arg[2] != true {
-                    let _ = self.ui.evaluate_script("ultra.idError('please confirm you are 13 or older and agree to the terms and chat rules')");
+                    let _ = self.ui.evaluate_script("ultra.idError('please confirm you are 13 or older and agree to the terms')");
                     return;
                 }
                 match identity::create(&self.data_dir, name, handle) {
                     Ok(me) => {
                         self.toast(&format!("welcome, {} · your ULTRA ID is ready", me.name));
                         self.me = Some(me);
-                        self.start_social();
+                        self.apply_layout(false);
+                        self.focus_active();
                     }
                     Err(e) => {
                         let _ = self.ui.evaluate_script(&format!("ultra.idError({})", json!(e)));
@@ -3716,49 +3702,13 @@ impl App {
                 }
                 self.sync();
             }
-            // Friends & chat, all by @handle.
-            "sadd" => self.social.add(arg.as_str().unwrap_or("")),
-            "saccept" => self.social.accept(arg.as_str().unwrap_or("")),
-            "sdecline" => {
-                self.social.decline(arg.as_str().unwrap_or(""));
-                self.sync();
-            }
-            "sremove" => self.social.remove(arg.as_str().unwrap_or("")),
-            "sblock" => self.social.block(arg.as_str().unwrap_or("")),
-            "sunblock" => self.social.unblock(arg.as_str().unwrap_or("")),
-            // Report someone: a ready-to-send email to ULTRA's contact address.
-            "sreport" => {
-                let who = arg.as_str().unwrap_or("").trim_start_matches('@');
-                if identity::valid_handle(who) {
-                    let me = self.me.as_ref().map(|m| m.handle.clone()).unwrap_or_default();
-                    let body = format!("Reporting: @{who}\nReported by: @{me}\n\nWhat happened (add screenshots if you can):\n\n");
-                    let mail = format!("mailto:{}?subject={}&body={}", pages::CONTACT, pages::url_encode(&format!("ULTRA chat report: @{who}")), pages::url_encode(&body));
-                    open_mail(&mail);
-                    self.toast(&format!("opening an email to {} · if nothing opens, write to that address", pages::CONTACT));
-                }
-            }
-            "strust" => {
-                if !self.social.trust(arg[0].as_str().unwrap_or(""), arg[1].as_str().unwrap_or("")) {
-                    self.toast("the key changed again · compare the new safety code before trusting it");
-                }
-                self.sync();
-            }
-            "sopen" => {
-                self.social.open(arg.as_str().map(String::from));
-                self.sync();
-            }
-            "ssend" => {
-                if let Err(e) = self.social.say(arg.as_str().unwrap_or("")) {
-                    self.toast(&e);
-                }
-                self.social.save();
-                self.sync();
-            }
-            // Delete the ULTRA ID everywhere: the relay first; this computer once it confirms.
+            // Delete the ULTRA ID from this computer.
             "iddelete" => {
-                if !self.social.delete_account() {
-                    self.toast("not connected to chat · connect, then try again");
-                }
+                identity::remove(&self.data_dir);
+                self.me = None;
+                self.toast("ULTRA ID deleted from this computer");
+                self.apply_layout(false);
+                self.sync();
             }
             // Clear the open site's cookies, cache and storage ("Loading issue"-type breakage).
             "clearsite" => {
@@ -3796,7 +3746,7 @@ impl App {
             "idremove" => {
                 identity::remove(&self.data_dir);
                 self.me = None;
-                self.social.stop();
+                self.apply_layout(false);
                 self.toast("ULTRA ID removed from this computer");
                 self.sync();
             }
@@ -4312,20 +4262,6 @@ impl App {
                 let _ = self.ui.evaluate_script(&format!("ultra.findResult({})", json!(r)));
             }
             UserEvent::PageFullscreen(slot, on) => self.on_page_fullscreen(slot, on),
-            UserEvent::Social(v) => {
-                match self.social.on_event(&v) {
-                    social::Effect::Toast(m) => self.toast(&m),
-                    social::Effect::Deleted => {
-                        identity::remove(&self.data_dir);
-                        self.me = None;
-                        self.social.wipe();
-                        self.toast("ULTRA ID deleted from the chat server and this computer");
-                    }
-                    social::Effect::None => {}
-                }
-                self.social.save();
-                self.sync();
-            }
             UserEvent::UpdateChecked(state, up, auto) => self.on_update_checked(state, up, auto),
             UserEvent::UpdateInstalled(Ok(exe), auto) => self.on_update_installed(exe, auto, flow),
             UserEvent::UpdateInstalled(Err(m), _) => {
@@ -4476,7 +4412,6 @@ fn main() {
     updater::wait_for_previous();
     updater::clean_up();
     let data_dir = data_dir();
-    let social_dir = data_dir.clone();
     let _ = fs::create_dir_all(&data_dir);
     // Any panic from here on is written to crash.log before ULTRA goes down.
     crash::install(data_dir.clone(), format!("{} {}", edition::NAME, updater::version()));
@@ -4628,7 +4563,7 @@ fn main() {
         booting: false,
         win_focused: true,
         me: None,
-        social: social::Social::new(&social_dir),
+        skip_id: false,
         page_full: None,
         update: None,
         // Every launch checks for an update (once the window is up), then every 4 hours.
@@ -4701,8 +4636,7 @@ fn main() {
     // Copies of other browsers' history left by an interrupted import never linger.
     std::thread::spawn(library::clear_stale_imports);
     app.me = identity::load(&app.data_dir);
-    // Friends & chat: sign in to the server in the background (only with an ULTRA ID).
-    app.start_social();
+    app.skip_id = edition::TEST_SWITCHES && std::env::var_os("ULTRA_SKIP_ID").is_some();
     app.pending_open = link;
     app.crashed = crash::take_notice(&app.data_dir);
     app.is_default = default_browser::is_default();

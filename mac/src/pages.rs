@@ -6,17 +6,13 @@
 pub const PAGES: &[(&str, &str)] = &[
     ("settings", "settings"),
     ("downloads", "downloads"),
-    ("chat", "friends & chat"),
     ("history", "everywhere you've been, searchable"),
     ("memory", "what each tab is using; sleep the heavy ones"),
     ("about", "about ULTRA and its pages"),
     ("privacy", "privacy policy"),
-    ("terms", "terms of use and chat rules"),
+    ("terms", "terms of use"),
     ("licenses", "license and third-party notices"),
 ];
-
-/// Where privacy requests and chat reports go (the same address as PRIVACY.md and TERMS.md).
-pub const CONTACT: &str = "oliverbarnet441@gmail.com";
 
 const PRIVACY: &str = include_str!("../../PRIVACY.md");
 const TERMS: &str = include_str!("../../TERMS.md");
@@ -32,7 +28,6 @@ pub fn normalize(input: &str) -> Option<String> {
     Some(match name {
         "" => "ultra://about".into(),
         "home" | "newtab" => crate::HOME.into(),
-        "friends" => "ultra://chat".into(),
         "license" | "notices" | "credits" => "ultra://licenses".into(),
         n => format!("ultra://{n}"),
     })
@@ -48,7 +43,6 @@ pub fn panel(url: &str) -> Option<&'static str> {
     match url.strip_prefix("ultra://")? {
         "settings" => Some("settings"),
         "downloads" => Some("downloads"),
-        "chat" => Some("friends"),
         _ => None,
     }
 }
@@ -304,16 +298,6 @@ fn markdown(md: &str) -> String {
         .replace("href=\"LICENSE\"", "href=\"ultra://licenses#gpl\"")
 }
 
-/// Percent-encode text for a URL query value.
-pub fn url_encode(s: &str) -> String {
-    s.bytes()
-        .map(|b| match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
-            _ => format!("%{b:02X}"),
-        })
-        .collect()
-}
-
 fn escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
@@ -340,8 +324,6 @@ mod tests {
         assert!(html("ultra://terms").contains("href=\"ultra://privacy\""));
         assert!(html("ultra://licenses").contains("GNU GENERAL PUBLIC LICENSE"));
         assert!(html("ultra://<x>").contains("ultra://&lt;x&gt;"));
-        assert_eq!(url_encode("ULTRA chat report: @bob
-hi&bye"), "ULTRA%20chat%20report%3A%20%40bob%0Ahi%26bye");
         assert!(html("ultra://history").contains("window.ultraData") && html("ultra://memory").contains("sleep every hidden tab"));
         assert!(html("ultra://history").contains(secret()) && !html("ultra://privacy").contains(secret()) && secret().len() == 32);
     }

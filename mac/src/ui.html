@@ -404,6 +404,12 @@ body.private #bar { box-shadow: inset 0 -1px 0 var(--priv); }
 body.private .pf.on { border-color: var(--priv); }
 body.private .tab.on { border-bottom-color: var(--priv); }
 body.private .tab.on .n { color: var(--priv); }
+#idgate { display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 94%, transparent); z-index: 7; }
+#idgate .card { width: min(540px, 92%); }
+#idgate .igb { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 4px; }
+#idgate .igb .name { color: var(--fg); font-size: 13px; }
+#idgate .igb .desc { color: #6a6a6a; font-size: 11px; line-height: 1.6; }
+#idgate .idform input { flex: 1; width: auto; }
 #lock { display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 92%, transparent); z-index: 6; }
 .lbox { width: min(420px, 92%); border: 1px solid color-mix(in srgb, var(--priv) 45%, #2c2c2c); background: #161616; padding: 22px;
   display: flex; flex-direction: column; gap: 12px; }
@@ -526,12 +532,6 @@ body.bmbar #bmbar { display: flex; }
 .am code { background: #1f1f1f; padding: 0 4px; font: 12px Consolas, monospace; }
 #aiempty { margin: auto; max-width: 470px; text-align: center; color: var(--dim); font-size: 12px; line-height: 1.8; }
 #aiempty b { color: var(--fg); font-weight: 500; }
-#aiplan { display: none; margin: 0 18px 8px; padding: 8px 12px; border: 1px solid #242424; background: #141414; font-size: 12px; line-height: 1.7; }
-#aiplan.on { display: block; }
-#aiplan .ph { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 2px; }
-#aiplan .ps { color: #bdbdbd; }
-#aiplan .ps.done { color: #5f5f5f; text-decoration: line-through; }
-#aiplan .ps.now { color: var(--acc); }
 #aiwork { display: none; padding: 0 18px 8px; color: var(--acc); font-size: 11px; }
 #ai.busy #aiwork { display: block; animation: aipulse 1.6s ease-in-out infinite; }
 #aikeyrow { display: none; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid #1f1f1f; color: var(--dim); font-size: 11px; }
@@ -556,48 +556,7 @@ body.bmbar #bmbar { display: flex; }
 #aibtn i { position: absolute; top: 1px; right: 0; width: 6px; height: 6px; border-radius: 3px; background: var(--acc); display: none; }
 #aibtn.unread i { display: block; }
 @keyframes aipulse { 50% { opacity: .35; } }
-#frbtn { position: relative; color: var(--dim); font-size: 12px; padding: 4px 6px; cursor: default; transition: color var(--fast); }
-#frbtn:hover, #frbtn.on { color: var(--acc); }
-#frbtn i { position: absolute; top: 0; right: -2px; min-width: 12px; height: 12px; padding: 0 3px; border-radius: 6px; background: var(--acc);
-  color: #111; font: 700 9px/12px Consolas, monospace; font-style: normal; text-align: center; display: none; }
-#frbtn.unread i { display: block; }
-#fr { display: grid; place-items: center; background: rgba(20,20,20,.7); }
-#fr.on .card { transform: none; }
-#fr .card { width: min(780px, 94vw); height: min(560px, 86vh); display: flex; flex-direction: column; }
-.frwrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); }
-.frside { border-right: 1px solid #1d1d1d; display: flex; flex-direction: column; min-height: 0; }
-.fradd { padding: 10px 12px; border-bottom: 1px solid #1d1d1d; }
-.fradd input, .frsay input { width: 100%; height: 28px; background: #101010; border: 1px solid #2c2c2c; color: var(--fg); font: 12px Consolas, monospace; padding: 0 8px; outline: 0; }
-.fradd input:focus, .frsay input:focus { border-color: var(--acc-dim); }
-#frlist { flex: 1; overflow: auto; }
-.frsec { padding: 10px 12px 4px; color: var(--dim); font-size: 10px; letter-spacing: .12em; }
-.fri { display: flex; align-items: center; gap: 8px; padding: 7px 12px; cursor: default; }
-.fri:hover { background: #191919; }
-.fri.sel { background: var(--acc-bg); }
-.fri .dot { width: 7px; height: 7px; border-radius: 50%; background: #333; flex: none; }
-.fri .dot.on { background: var(--acc); box-shadow: 0 0 6px var(--acc); }
-.fri .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fri .who b { color: var(--fg); font-weight: 600; }
-.fri .who span { color: var(--dim); margin-left: 6px; font-size: 11px; }
-.fri .n { background: var(--acc); color: #111; border-radius: 8px; padding: 0 6px; font-size: 10px; font-weight: 700; }
-.fri .act { color: var(--dim); padding: 0 4px; }
-.fri .act:hover { color: var(--acc); }
-.fri .act.bad:hover { color: var(--bad); }
-.frchat { display: flex; flex-direction: column; min-height: 0; }
-#frhead { padding: 10px 14px; border-bottom: 1px solid #1d1d1d; color: var(--dim); min-height: 38px; display: flex; align-items: center; gap: 8px; }
-#frhead b { color: var(--fg); }
-#frhead .rm { margin-left: auto; color: var(--dim); font-size: 11px; }
-#frhead .rm:hover { color: var(--bad); }
-#frmsgs { flex: 1; overflow: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
-.frm { max-width: 78%; padding: 6px 10px; background: #1a1a1a; border: 1px solid #242424; white-space: pre-wrap; word-break: break-word; align-self: flex-start; }
-.frm.mine { align-self: flex-end; background: var(--acc-bg); border-color: var(--acc-dim); }
-.frm.mine.wait { opacity: .6; }
-.frm time { display: block; color: var(--dim); font-size: 9px; margin-top: 2px; }
-.frempty { margin: auto; text-align: center; color: var(--dim); line-height: 1.7; padding: 20px; }
-.frempty b { color: var(--fg); }
-.frsay { padding: 10px 14px; border-top: 1px solid #1d1d1d; }
-#frnote { padding: 6px 14px; color: var(--dim); font-size: 10px; border-top: 1px solid #1d1d1d; }
-#frnote.bad { color: var(--bad); }
+
 #dl.on .card { transform: none; }
 #dllist { min-height: 90px; }
 .dli { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center;
@@ -669,21 +628,13 @@ body.noscs .hp .scs { display: none; }
   <div id="urlwrap"><span class="p">›</span><input id="url" spellcheck="false" autocomplete="off"><span id="shield" style="display:none"></span><span id="star" title="bookmark (cmd+d)">☆</span></div><div id="findbar"><span class="p">⌕</span><input id="findq" placeholder="find in page" spellcheck="false" autocomplete="off"><span id="findn"></span><span class="fb" id="find-prev" title="previous (shift+enter)">↑</span><span class="fb" id="find-next" title="next (enter)">↓</span><span class="fb" id="find-x" title="close (esc)">✕</span></div>
   <span id="zoomchip" class="chip" title="unzoom (cmd+shift+f)">⛶ zoom</span>
   <span id="stats"></span><span id="trim" class="chip" title="put every hidden tab to sleep">trim</span>
-  <span id="clock"></span><span id="aibtn" title="AI (ctrl+`)">✳<i></i></span><span id="frbtn" title="friends & chat (cmd+shift+c)">@<i></i></span><span id="dlbtn" title="downloads (cmd+j)"><i><b></b></i>↓</span><span id="cfgbtn" title="settings (cmd+,)"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="display:block"><path fill="currentColor" d="M9.4 1.2l.4 1.7c.4.1.8.3 1.1.5l1.5-.9 1.3 1.3-.9 1.5c.2.3.4.7.5 1.1l1.7.4v1.9l-1.7.4c-.1.4-.3.8-.5 1.1l.9 1.5-1.3 1.3-1.5-.9c-.3.2-.7.4-1.1.5l-.4 1.7H7.5l-.4-1.7c-.4-.1-.8-.3-1.1-.5l-1.5.9-1.3-1.3.9-1.5c-.2-.3-.4-.7-.5-1.1L1.9 9V7.1l1.7-.4c.1-.4.3-.8.5-1.1l-.9-1.5 1.3-1.3 1.5.9c.3-.2.7-.4 1.1-.5l.4-1.7h1.9zM8.5 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/></svg></span>
+  <span id="clock"></span><span id="aibtn" title="AI (ctrl+`)">✳<i></i></span><span id="dlbtn" title="downloads (cmd+j)"><i><b></b></i>↓</span><span id="cfgbtn" title="settings (cmd+,)"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="display:block"><path fill="currentColor" d="M9.4 1.2l.4 1.7c.4.1.8.3 1.1.5l1.5-.9 1.3 1.3-.9 1.5c.2.3.4.7.5 1.1l1.7.4v1.9l-1.7.4c-.1.4-.3.8-.5 1.1l.9 1.5-1.3 1.3-1.5-.9c-.3.2-.7.4-1.1.5l-.4 1.7H7.5l-.4-1.7c-.4-.1-.8-.3-1.1-.5l-1.5.9-1.3-1.3.9-1.5c-.2-.3-.4-.7-.5-1.1L1.9 9V7.1l1.7-.4c.1-.4.3-.8.5-1.1l-.9-1.5 1.3-1.3 1.5.9c.3-.2.7-.4 1.1-.5l.4-1.7h1.9zM8.5 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/></svg></span>
   <div class="wc"><div id="wmin">─</div><div id="wmax">□</div><div id="wq" class="q">✕</div></div>
 </div>
 <div id="bmbar"></div><div id="coffee"><span class="msg">☕ <b>enjoying ULTRA?</b> it's made by a tiny team. if it's saved you some time, you can buy us a coffee.</span>
   <span class="cb" id="coffee-yes">buy us a coffee</span><span class="later" id="coffee-later">not now</span><span class="x" id="coffee-x" title="close">✕</span></div><div id="panes"></div><div id="glancebg"></div><div id="glance"><div class="gh"><span class="gt"></span>
   <span class="gb" id="g-split" title="keep it, tiled next to the focused pane (cmd+enter)">⧉ split</span><span class="gb" id="g-tab" title="keep it as a background tab">keep as tab</span><span class="gb" id="g-x" title="close (esc)">✕</span></div></div>
 <div id="toast"></div><div id="sugg"></div>
-<div id="fr" class="ovl" tabindex="-1"><div class="card">
-  <div class="hd"><span>FRIENDS</span><span class="k" id="fr-me"></span></div>
-  <div class="frwrap">
-    <div class="frside"><div class="fradd"><input id="fr-add" placeholder="add a friend by @handle" maxlength="21" spellcheck="false" autocomplete="off"></div><div id="frlist"></div></div>
-    <div class="frchat"><div id="frhead"></div><div id="frmsgs"></div><div class="frsay"><input id="fr-say" placeholder="message · enter sends" maxlength="4000" spellcheck="true" autocomplete="off"></div></div>
-  </div>
-  <div id="frnote"></div>
-</div></div>
 <div id="dl" class="ovl" tabindex="-1"><div class="card">
   <div class="hd"><span>DOWNLOADS</span><span class="k">cmd+j</span></div>
   <div id="dllist"></div>
@@ -693,9 +644,9 @@ body.noscs .hp .scs { display: none; }
   <div class="hd"><span>SETTINGS</span><span class="k">cmd+,</span></div>
   <div class="sec">ULTRA ID</div>
   <div class="row idrow" id="id-new"><div><div class="name">create your ULTRA ID</div>
-    <div class="desc">who you are to other ULTRA users: friends add you by your @handle and chat with you (the @ in the top bar).<br>it's made on this computer and signs you in without a password; the private key never leaves it.</div>
+    <div class="desc">your name and @handle on ULTRA. it's made on this computer, with no password: the private key never leaves it.<br>nothing uses it yet: it's for features coming later.</div>
     <div class="idform"><input id="id-name" placeholder="display name" maxlength="40" spellcheck="false" autocomplete="off"><input id="id-handle" placeholder="@handle" maxlength="21" spellcheck="false" autocomplete="off"><button class="run" id="id-make" disabled>create</button></div>
-    <label class="desc idagree"><input type="checkbox" id="id-agree"> i'm 13 or older and agree to the <a href="#" data-page="terms">terms of use and chat rules</a> and the <a href="#" data-page="privacy">privacy policy</a></label>
+    <label class="desc idagree"><input type="checkbox" id="id-agree"> i'm 13 or older and agree to the <a href="#" data-page="terms">terms of use</a> and the <a href="#" data-page="privacy">privacy policy</a></label>
     <div class="desc iderr" id="id-err"></div></div></div>
   <div class="row idrow" id="id-card"><div class="idcard"><b id="id-av"></b><div><div class="name" id="id-who"></div><div class="desc"><span id="id-handle-show"></span> · since <span id="id-since"></span></div>
     <div class="idcode"><code id="id-code"></code> <button class="run" id="id-copy">copy</button></div></div></div>
@@ -800,7 +751,6 @@ body.noscs .hp .scs { display: none; }
 <div id="ai" class="ovl" tabindex="-1"><div id="aibox">
   <div id="aihd"><b>✳ AI</b><span id="aisub"></span><span class="sp"></span><select id="aimodel" title="model"></select><button id="ainew" title="clear the chat and start over">new chat</button><button id="aiclose" title="close (ctrl+` or esc) · the AI keeps working">✕</button></div>
   <div id="ailog"></div>
-  <div id="aiplan"></div>
   <div id="aiwork"></div>
   <div id="aisetup"><div class="t"></div><div class="bar"><b></b></div><button id="aisetupgo" class="pri">set up the free AI</button></div>
   <div id="aiin"><textarea id="aiq" rows="1" placeholder="ask the AI to do something with the tabs in this workspace…" spellcheck="false"></textarea><button id="aistop">stop</button><button id="aigo" class="pri">send</button></div>
@@ -821,6 +771,14 @@ body.noscs .hp .scs { display: none; }
   <div class="pin"><span>❯</span><input id="palq" placeholder="type a command, or an address…" spellcheck="false" autocomplete="off"></div>
   <div id="pallist"></div>
   <div class="pft">↑ on empty = history · ↑↓ choose · tab complete · ; chains commands · enter run · esc close</div>
+</div></div>
+<div id="idgate" class="ovl" tabindex="-1"><div class="card">
+  <div class="hd"><span>WELCOME TO ULTRA</span></div>
+  <div class="igb"><div class="name">first, create your ULTRA ID</div>
+    <div class="desc">your name and @handle on ULTRA. it's made on this computer, with no password: the private key never leaves it. nothing uses it yet; you just need one to start.</div>
+    <div class="idform"><input id="ig-name" placeholder="display name" maxlength="40" spellcheck="false" autocomplete="off"><input id="ig-handle" placeholder="@handle" maxlength="21" spellcheck="false" autocomplete="off"><button class="run" id="ig-make" disabled>create</button></div>
+    <label class="desc idagree"><input type="checkbox" id="ig-agree"> i'm 13 or older and agree to ULTRA's terms of use and privacy policy (both in ULTRA's pages, ctrl+shift+u, once you're in)</label>
+    <div class="desc iderr" id="ig-err"></div></div>
 </div></div>
 <div id="lock" class="ovl" tabindex="-1"><div class="lbox">
 <pre>┌──────┐
@@ -850,7 +808,7 @@ const $ = (s) => document.querySelector(s);
 const send = (cmd, arg) => { try { window.ipc.postMessage(JSON.stringify({ cmd, arg })); } catch (_) {} };
 const CFG0 = window.__ultraCfg || {};
 let S = { tabs: [], a: 0, panes: [], splits: [], live: 0, ws: 0, wss: [0], ps: {}, cfg: CFG0 };
-let ovOn = false, cfgOn = false, palOn = false, dlOn = false, frOn = false, ovSel = 0, ovList = [], splitSig = '', pendingFocus = null, lastWs = 0;
+let ovOn = false, cfgOn = false, palOn = false, dlOn = false, ovSel = 0, ovList = [], splitSig = '', pendingFocus = null, lastWs = 0;
 let SPEED = !!CFG0.ultraspeed;
 document.body.classList.toggle('speed', SPEED);
 const later = (f, ms) => SPEED ? f() : setTimeout(f, ms);
@@ -964,7 +922,7 @@ window.ultra = {
     document.body.classList.toggle('coffee', !!s.coffee);
     renderGlance();
     renderDl();
-    renderFr();
+    setIdGate(!!s.needid);
     document.body.classList.toggle('fs', !!s.fs);
     setText($('#wmax'), s.max ? '❐' : '□');
     renderPanes();
@@ -989,7 +947,6 @@ window.ultra = {
   tabpull(on, x, y) { setTp(on, x, y); },
   omnibar(on) { setOmni(on); },
   downloads(on) { setDl(on); },
-  friends(on) { setFr(on); },
   tour(on) { setTour(on); },
   // Type-to-search: put the first typed character into the focused pane's search field.
   typeUrl(ch) {
@@ -1001,7 +958,7 @@ window.ultra = {
     sgTyped = true; sgAsk(q);
   },
 };
-const anyOverlay = () => ovOn || cfgOn || palOn || dlOn || frOn || tourOn || aiOn || !!lockMode;
+const anyOverlay = () => ovOn || cfgOn || palOn || dlOn || tourOn || idGate || aiOn || !!lockMode;
 // Glance: the page floats natively inside this frame; the strip above it names it and offers keep / close.
 function renderGlance() {
   const g = S.glance, on = !!g && !anyOverlay();
@@ -1059,7 +1016,7 @@ function setCfg(on) {
   cfgOn = on;
   $('#cfg').classList.toggle('on', on);
   $('#cfgbtn').classList.toggle('on', on);
-  if (on) { if (ovOn) setOv(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (frOn) setFr(false); if (tourOn) setTour(false); setTimeout(() => $('#cfg').focus(), 0); }
+  if (on) { if (ovOn) setOv(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (tourOn) setTour(false); setTimeout(() => $('#cfg').focus(), 0); }
   renderPanes();
 }
 function closeCfg() { setCfg(false); send('settings', false); }
@@ -1100,7 +1057,7 @@ function drawId() {
   setText($('#id-since'), new Date(me.created * 1000).toLocaleDateString());
   setText($('#id-code'), me.id);
 }
-ultra.idError = (m) => setText($('#id-err'), m);
+ultra.idError = (m) => { setText($('#id-err'), m); setText($('#ig-err'), m); };
 $('#id-agree').onchange = () => { $('#id-make').disabled = !$('#id-agree').checked; };
 $('#id-make').onclick = () => { setText($('#id-err'), ''); send('idcreate', [$('#id-name').value, $('#id-handle').value, $('#id-agree').checked]); };
 $('#id-handle').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#id-make').click(); });
@@ -1110,12 +1067,24 @@ $('#id-copy').onclick = () => {
   if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, fallback); else fallback();
 };
 $('#id-rm').onclick = () => {
-  const me = S.me && S.me.handle, so = S.social || {};
+  const me = S.me && S.me.handle;
   if (!me) return;
-  if (so.status === 'online') {
-    if (confirm(`Delete @${me} everywhere?\n\nThis removes your handle, friends list and waiting messages from the chat server, and your ULTRA ID and chats from this computer. It can't be undone.`)) send('iddelete');
-  } else if (confirm(`Chat isn't connected, so @${me} can only be removed from this computer. Your handle and friends list stay on the chat server (connect and delete again, or email us to remove them).\n\nRemove from this computer only?`)) send('idremove');
+  if (confirm(`Delete @${me} from this computer?\n\nYour ULTRA ID is removed. It can't be undone, and you'll make a new ULTRA ID to keep using ULTRA.`)) send('iddelete');
 };
+// ── first launch: ULTRA needs an ULTRA ID before anything else ──
+let idGate = false;
+function setIdGate(on) {
+  if (on === idGate) return;
+  idGate = on;
+  $('#idgate').classList.toggle('on', on);
+  if (on) setTimeout(() => { if (idGate) $('#ig-name').focus(); }, 60);
+}
+$('#ig-agree').onchange = () => { $('#ig-make').disabled = !$('#ig-agree').checked; };
+$('#ig-make').onclick = () => { setText($('#ig-err'), ''); send('idcreate', [$('#ig-name').value, $('#ig-handle').value, $('#ig-agree').checked]); };
+for (const id of ['#ig-name', '#ig-handle']) $(id).addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter') { if ($('#ig-make').disabled) setText($('#ig-err'), 'tick the box to agree first'); else $('#ig-make').click(); }
+});
 // ── updates: check GitHub for a newer build; install it in place (Windows) ──
 let updState = null;
 function drawUpd() {
@@ -1194,94 +1163,10 @@ function setDl(on) {
   dlOn = on;
   $('#dl').classList.toggle('on', on);
   $('#dlbtn').classList.toggle('on', on);
-  if (on) { if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (frOn) setFr(false); if (tourOn) setTour(false); renderDl(); setTimeout(() => $('#dl').focus(), 0); }
+  if (on) { if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (tourOn) setTour(false); renderDl(); setTimeout(() => $('#dl').focus(), 0); }
   else renderDl();
   renderPanes();
 }
-// ── friends & chat (by @handle; messages are end-to-end encrypted by ULTRA itself) ──
-let frShown = '';
-const frTime = (t) => { const d = new Date(t * 1000); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
-function renderFr() {
-  const so = S.social || {}, btn = $('#frbtn');
-  btn.classList.toggle('unread', !!so.unread);
-  setText(btn.querySelector('i'), so.unread > 9 ? '9+' : String(so.unread || ''));
-  if (!frOn) return;
-  const me = so.me || (S.me && S.me.handle);
-  setText($('#fr-me'), me ? '@' + me : '');
-  const note = $('#frnote');
-  const status = { online: 'connected · messages are end-to-end encrypted', connecting: 'connecting…', offline: 'offline · retrying' + (so.error ? ' (' + so.error + ')' : ''), error: so.error || 'couldn\'t sign in', off: '' }[so.status] ?? '';
-  setText(note, status); note.classList.toggle('bad', so.status === 'error' || so.status === 'offline');
-  if (!S.me) {
-    setHTML($('#frlist'), '');
-    setHTML($('#frmsgs'), '<div class="frempty">friends and chat use your <b>ULTRA ID</b>.<br>make one in settings (ctrl+,), then come back here.</div>');
-    setHTML($('#frhead'), ''); $('#fr-say').disabled = true; $('#fr-add').disabled = true; return;
-  }
-  $('#fr-add').disabled = so.status !== 'online';
-  let h = '';
-  if ((so.requests || []).length) {
-    h += '<div class="frsec">REQUESTS</div>' + so.requests.map((r) => `<div class="fri"><span class="dot"></span><span class="who"><b>@${esc(r.handle)}</b><span>${esc(r.name)}</span></span>` +
-      `<span class="act" data-acc="${esc(r.handle)}" title="accept">✓</span><span class="act bad" data-dec="${esc(r.handle)}" title="decline">✕</span>` +
-      `<span class="act bad" data-blk="${esc(r.handle)}" title="block (they won't be told)">⊘</span><span class="act" data-rep="${esc(r.handle)}" title="report">!</span></div>`).join('');
-  }
-  const fl = (so.friends || []).slice().sort((a, b) => (b.online - a.online) || (b.last - a.last) || a.handle.localeCompare(b.handle));
-  h += '<div class="frsec">FRIENDS</div>' + (fl.length ? fl.map((f) => `<div class="fri${so.open === f.handle ? ' sel' : ''}" data-open="${esc(f.handle)}"><span class="dot${f.online ? ' on' : ''}"></span>` +
-    `<span class="who"><b>@${esc(f.handle)}</b><span>${f.changed ? '⚠ key changed' : esc(f.name)}</span></span>${f.unread ? `<span class="n">${f.unread}</span>` : ''}</div>`).join('') : '<div class="fri"><span class="who"><span>no friends yet · add one by their @handle above</span></span></div>');
-  if ((so.sent || []).length) h += '<div class="frsec">WAITING FOR</div>' + so.sent.map((s) => `<div class="fri"><span class="dot"></span><span class="who"><b>@${esc(s)}</b><span>request sent</span></span><span class="act bad" data-dec="${esc(s)}" title="cancel">✕</span></div>`).join('');
-  if ((so.blocked || []).length) h += '<div class="frsec">BLOCKED</div>' + so.blocked.map((b) => `<div class="fri"><span class="dot"></span><span class="who"><b>@${esc(b)}</b><span>blocked</span></span><span class="act" data-unblk="${esc(b)}" title="unblock">unblock</span></div>`).join('');
-  setHTML($('#frlist'), h);
-  const f = fl.find((x) => x.handle === so.open);
-  $('#fr-say').disabled = !f || so.status !== 'online';
-  if (!f) { setHTML($('#frhead'), ''); setHTML($('#frmsgs'), '<div class="frempty">pick a friend to chat.<br>only you and they can read your messages: ULTRA encrypts them before they leave this computer.</div>'); frShown = ''; return; }
-  setHTML($('#frhead'), `<span class="dot${f.online ? ' on' : ''}" style="width:7px;height:7px;border-radius:50%;background:${f.online ? 'var(--acc)' : '#333'}"></span><b>@${esc(f.handle)}</b><span>${esc(f.name)}${f.online ? ' · online' : ''}</span>` +
-    (so.safety ? `<span title="read this to @${esc(f.handle)} (in person or on a call): if theirs matches, nobody is in the middle" style="font-size:10px">safety code ${esc(so.safety)}</span>` : '') + `<span class="rm" data-rm="${esc(f.handle)}">remove friend</span><span class="rm" data-blk="${esc(f.handle)}" style="margin-left:10px">block</span><span class="rm" data-rep="${esc(f.handle)}" style="margin-left:10px">report</span>`);
-  if (f.changed) {
-    $('#fr-say').disabled = true;
-    setHTML($('#frmsgs'), `<div class="frempty"><b>@${esc(f.handle)}'s ULTRA ID key changed.</b><br>that happens if they made a new ULTRA ID, or if someone is trying to read your messages.<br>read them the new key's safety code (in person or on a call) and trust it only if theirs matches:<br><b style="font-size:15px;letter-spacing:.08em">${esc(so.safety)}</b><br><br><span class="run" data-trust="${esc(f.handle)}" data-code="${esc(so.safety)}">it matches · trust the new key</span></div>`);
-    frShown = ''; return;
-  }
-  const box = $('#frmsgs'), msgs = so.msgs || [];
-  const sig = f.handle + ':' + msgs.length + ':' + msgs.filter((m) => m.sent).length;
-  if (sig === frShown) return;
-  const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30 || !frShown.startsWith(f.handle + ':');
-  setHTML(box, msgs.length ? msgs.map((m) => `<div class="frm${m.from === me ? ' mine' : ''}${m.from === me && !m.sent ? ' wait' : ''}">${esc(m.text)}<time>${frTime(m.ts)}${m.from === me && !m.sent ? ' · sending' : ''}</time></div>`).join('')
-    : `<div class="frempty">say hi to <b>@${esc(f.handle)}</b>.</div>`);
-  if (atEnd) box.scrollTop = box.scrollHeight;
-  frShown = sig;
-}
-function setFr(on) {
-  if (on && aiOn) setAi(false);
-  frOn = on;
-  $('#fr').classList.toggle('on', on);
-  $('#frbtn').classList.toggle('on', on);
-  if (on) { if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (tourOn) setTour(false); frShown = ''; renderFr(); setTimeout(() => ((S.social || {}).open ? $('#fr-say') : $('#fr-add')).focus(), 0); }
-  renderPanes();
-}
-function closeFr() { setFr(false); send('friends', false); }
-$('#frbtn').onclick = () => frOn ? closeFr() : send('friends', true);
-$('#fr').addEventListener('mousedown', (e) => { if (e.target.id === 'fr') closeFr(); });
-$('#frlist').addEventListener('click', (e) => {
-  const a = e.target.closest('[data-acc]'), d = e.target.closest('[data-dec]'), o = e.target.closest('[data-open]');
-  if (frBlockReport(e)) return;
-  const u = e.target.closest('[data-unblk]');
-  if (u) { send('sunblock', u.dataset.unblk); return; }
-  if (a) send('saccept', a.dataset.acc); else if (d) send('sdecline', d.dataset.dec);
-  else if (o) { send('sopen', o.dataset.open); setTimeout(() => $('#fr-say').focus(), 0); }
-});
-$('#frmsgs').addEventListener('click', (e) => { const t = e.target.closest('[data-trust]'); if (t) send('strust', [t.dataset.trust, t.dataset.code]); });
-// Block (silent: they aren't told) and report (an email to ULTRA, with their handle filled in).
-function frBlockReport(e) {
-  const b = e.target.closest('[data-blk]'), r = e.target.closest('[data-rep]');
-  if (b) { if (confirm(`block @${b.dataset.blk}?\n\nyou stop being friends, and they can't send you requests or messages. they aren't told. you can unblock them later in this panel.`)) send('sblock', b.dataset.blk); return true; }
-  if (r) { send('sreport', r.dataset.rep); return true; }
-  return false;
-}
-$('#frhead').addEventListener('click', (e) => { if (frBlockReport(e)) return; const r = e.target.closest('[data-rm]'); if (r && confirm(`remove @${r.dataset.rm} from your friends? your chat history with them stays on this computer.`)) send('sremove', r.dataset.rm); });
-for (const id of ['#fr-add', '#fr-say']) $(id).addEventListener('keydown', (e) => {
-  e.stopPropagation();
-  if (e.key === 'Escape') { closeFr(); return; }
-  if (e.key !== 'Enter' || !e.target.value.trim()) return;
-  send(id === '#fr-add' ? 'sadd' : 'ssend', e.target.value.trim()); e.target.value = '';
-});
 function closeDl() { setDl(false); send('downloads', false); }
 $('#dlbtn').onclick = () => dlOn ? closeDl() : send('downloads', true);
 $('#dl').addEventListener('mousedown', (e) => { if (e.target.id === 'dl') closeDl(); });
@@ -1308,7 +1193,7 @@ $('#dl-clear').onclick = () => send('dl', ['clear', 0]);
     ['WORKSPACES', [[`${M}+${A}+1‥9`, 'switch workspace'], [`${M}+${A}+shift+1‥9`, 'send tab to workspace'],
       [`${M}+${A}+0`, 'private workspace'], [`${M}+${A}+l`, 'lock private workspace']]],
     ['PAGES', [[`${M}+f`, 'omnibar: search, go, find tabs and more'], [`${M}+l`, 'address bar'], ['just type', 'search from anywhere'], [MAC ? 'cmd+[ / cmd+]' : 'alt+← / alt+→', 'back / forward'],
-      [`${M}+d`, 'bookmark page'], [`${M}+r`, 'reload'], ['f1 / f2', 'back / forward'], [`${M}+shift+c`, 'friends & chat']]],
+      [`${M}+d`, 'bookmark page'], [`${M}+r`, 'reload'], ['f1 / f2', 'back / forward']]],
     ['PANELS', [[`${M}+j`, 'downloads'], [`${M}+k`, 'all tabs overview'], [`${M}+shift+p`, 'command palette'], [`${M}+,`, 'settings']]],
   ];
   $('#keylist').innerHTML = groups.map(([g, rows]) => `<div class="kg"><h4>${g}</h4>` +
@@ -1502,7 +1387,6 @@ const CMDS = [
   { k: 'lock', d: 'lock the private workspace now (cmd+opt+l)', run: () => send('lock') },
   { k: 'wipe private', d: 'close every private tab', run: () => send('wipe') },
   { k: 'reload', d: 'reload the focused page', run: () => send('reload') },
-  { k: 'friends', d: 'friends & chat: add people by @handle', run: () => send('friends', true) },
   { k: 'crash log', d: 'show the crash log (it stays on this computer)', run: () => send('crashlog') },
   { k: 'reopen', d: 'reopen the last closed tab', run: () => send('reopen') },
   { k: 'devtools', d: 'developer tools for the focused page', run: () => send('devtools') },
@@ -1536,7 +1420,7 @@ function setPal(on) {
   palOn = on;
   $('#pal').classList.toggle('on', on);
   if (on) {
-    if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (dlOn) setDl(false); if (frOn) setFr(false); if (tourOn) setTour(false);
+    if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (dlOn) setDl(false); if (tourOn) setTour(false);
     $('#palq').value = ''; palSel = 0; drawPal(); setTimeout(() => $('#palq').focus(), 0);
   } else $('#palq').blur();
   renderPanes();
@@ -1549,7 +1433,7 @@ function setTs(on) {
   tsOn = on;
   $('#ts').classList.toggle('on', on);
   if (on) {
-    if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (frOn) setFr(false); if (tourOn) setTour(false);
+    if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (tourOn) setTour(false);
     if (typeof loOn !== 'undefined' && loOn) setLo(false);
     $('#tsq').value = ''; tsSel = 0; drawTs(); setTimeout(() => $('#tsq').focus(), 0);
   } else $('#tsq').blur();
@@ -1559,7 +1443,7 @@ function closeTs() { setTs(false); send('tabsearch', false); }
 // ── omnibar (ctrl+f): one box for addresses, searches, open tabs, history, bookmarks, ULTRA's
 // pages and palette commands. Enter opens in this tab, shift+enter in a new one. ──
 const OPAGES = [['cell', 'spreadsheets'], ['history', 'your history'], ['memory', 'memory and tabs'], ['settings', 'settings'], ['downloads', 'downloads'],
-  ['chat', 'friends & chat'], ['about', 'about ULTRA'], ['privacy', 'privacy policy'], ['terms', 'terms of use'], ['licenses', 'licenses']];
+  ['about', 'about ULTRA'], ['privacy', 'privacy policy'], ['terms', 'terms of use'], ['licenses', 'licenses']];
 const ENGINES = { google: 'Google', bing: 'Bing', brave: 'Brave Search', duckduckgo: 'DuckDuckGo' };
 let omniOn = false, omniItems = [], omniSel = 0, omniHist = [], omniQ = '', omniTimer = 0;
 const looksLikeUrl = (q) => /^(https?:\/\/|ultra:|file:|about:|localhost(:\d+)?(\/|$))/i.test(q) || (!/\s/.test(q) && /^[^\s/]+\.[a-z]{2,}(:\d+)?(\/.*)?$/i.test(q));
@@ -1569,7 +1453,7 @@ function setOmni(on) {
   $('#omni').classList.toggle('on', on);
   if (on) {
     omniHook();
-    for (const [open, close] of [[ovOn, setOv], [cfgOn, setCfg], [palOn, setPal], [dlOn, setDl], [frOn, setFr], [tourOn, setTour]]) if (open) close(false);
+    for (const [open, close] of [[ovOn, setOv], [cfgOn, setCfg], [palOn, setPal], [dlOn, setDl], [tourOn, setTour]]) if (open) close(false);
     if (typeof tsOn !== 'undefined' && tsOn) setTs(false);
     if (typeof loOn !== 'undefined' && loOn) setLo(false);
     if (typeof upOn !== 'undefined' && upOn) setUp(false);
@@ -1675,7 +1559,7 @@ function setLo(on) {
   loOn = on;
   $('#lo').classList.toggle('on', on);
   if (on) {
-    if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (frOn) setFr(false); if (tourOn) setTour(false); if (tsOn) setTs(false);
+    if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (tourOn) setTour(false); if (tsOn) setTs(false);
     if (typeof omniOn !== 'undefined' && omniOn) setOmni(false);
     if (typeof tpOn !== 'undefined' && tpOn) setTp(false);
     $('#loq').value = ''; loSel = 0; drawLo(); setTimeout(() => $('#loq').focus(), 0);
@@ -1735,7 +1619,7 @@ function setTp(on, x, y) {
   tpOn = on;
   $('#tp').classList.toggle('on', on);
   if (on) {
-    if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (frOn) setFr(false); if (tsOn) setTs(false);
+    if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (tsOn) setTs(false);
     if (typeof upOn !== 'undefined' && upOn) setUp(false);
     if (loOn) setLo(false);
     if (typeof omniOn !== 'undefined' && omniOn) setOmni(false);
@@ -2557,10 +2441,10 @@ ultra.bars = (b) => barsFx.setBars(b);
 // ── window chrome ──
 $('#bar').addEventListener('mousedown', (e) => {
   if (e.button !== 0 || e.detail > 1) return;
-  if (e.target.closest('.tab,#plus,#navb,#urlwrap,.wc,.wsb,.chip,#cfgbtn,#dlbtn,#frbtn')) return;
+  if (e.target.closest('.tab,#plus,#navb,#urlwrap,.wc,.wsb,.chip,#cfgbtn,#dlbtn')) return;
   send('drag');
 });
-$('#bar').addEventListener('dblclick', (e) => { if (!e.target.closest('.tab,#plus,#navb,#urlwrap,.wc,.wsb,.chip,#cfgbtn,#dlbtn,#frbtn')) send('max'); });
+$('#bar').addEventListener('dblclick', (e) => { if (!e.target.closest('.tab,#plus,#navb,#urlwrap,.wc,.wsb,.chip,#cfgbtn,#dlbtn')) send('max'); });
 $('#wmin').onclick = () => send('min');
 $('#wmax').onclick = () => send('max');
 $('#wq').onclick = () => send('quit');
@@ -2576,7 +2460,7 @@ function setAi(on) {
   aiOn = on;
   $('#ai').classList.toggle('on', on);
   if (on) {
-    if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (frOn) setFr(false); if (tourOn) setTour(false);
+    if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (tourOn) setTour(false);
     if (tsOn) setTs(false); if (loOn) setLo(false); if (tpOn) setTp(false); if (omniOn) setOmni(false);
     aiSeen = (AI.log || []).length;
     $('#aibtn').classList.remove('unread');
@@ -2602,11 +2486,6 @@ function drawAi(bottom) {
   if (AI.model && sel.value !== AI.model) sel.value = AI.model;
   sel.style.display = ms.length > 1 ? '' : 'none';
   setText($('#aisub'), AI.sub || '');
-  // The AI's checklist for a bigger task: done steps struck through, the current one highlighted.
-  const plan = AI.plan || [], pl = $('#aiplan'), cur = plan.findIndex((p) => !p[1]);
-  pl.classList.toggle('on', plan.length > 0);
-  const ph = plan.length ? `<div class="ph">plan · ${plan.filter((p) => p[1]).length} of ${plan.length} done</div>` + plan.map(([t, d], i) => `<div class="ps${d ? ' done' : i === cur && AI.busy ? ' now' : ''}">${d ? '☑' : i === cur && AI.busy ? '▸' : '☐'} ${esc(t)}</div>`).join('') : '';
-  if (pl.innerHTML !== ph) pl.innerHTML = ph;
   setText($('#aiwork'), AI.busy ? `working… ${AI.steps || 0} step${AI.steps === 1 ? '' : 's'} so far · you can close this, it keeps going` : '');
   // Setup: one button, then a progress bar.
   const su = AI.setup, card = $('#aisetup'), go = $('#aisetupgo');
@@ -2658,6 +2537,7 @@ $('#ai').addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeAi(
 
 // ── shortcuts while the chrome has focus ──
 document.addEventListener('keydown', (e) => {
+  if (idGate) { if (e.key !== 'Tab' && (e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key))) e.preventDefault(); return; }
   // cmd is the Mac's ctrl. ctrl also works with shift/option held (cmd+shift+3/4/5 are macOS
   // screenshots) and for ctrl+tab; a bare ctrl+letter stays a text-editing key.
   const k = e.key.toLowerCase(), code = e.code || '';
@@ -2671,7 +2551,6 @@ document.addEventListener('keydown', (e) => {
   else if (c && e.altKey && code === 'KeyL') m = 'lock';
   else if (e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && code === 'Backquote') { if (aiOn) closeAi(); else send('claude', true); e.preventDefault(); return; }
   else if (k === 'escape' && aiOn) { closeAi(); e.preventDefault(); return; }
-  else if (c && e.shiftKey && code === 'KeyC') { if (frOn) closeFr(); else send('friends', true); e.preventDefault(); return; }
   else if (c && e.shiftKey && code === 'KeyE') m = 'mvnew';
   else if (c && e.shiftKey && code === 'KeyW') m = 'closeat';
   else if (c && e.shiftKey && code === 'KeyB') m = 'find';
@@ -2689,7 +2568,6 @@ document.addEventListener('keydown', (e) => {
   else if (c && !e.shiftKey && !e.altKey && code === 'KeyF') m = 'omnibar';
   else if (c && !e.shiftKey && !e.altKey && code === 'KeyJ') { if (dlOn) closeDl(); else send('downloads', true); e.preventDefault(); return; }
   else if (k === 'escape' && dlOn) { closeDl(); e.preventDefault(); return; }
-  else if (k === 'escape' && frOn) { closeFr(); e.preventDefault(); return; }
   else if (c && e.shiftKey && !e.altKey && code === 'KeyR') { send('blankat'); e.preventDefault(); return; }
   else if (c && code === 'Comma') { if (cfgOn) closeCfg(); else send('settings', true); e.preventDefault(); return; }
   else if (k === 'escape' && cfgOn) { closeCfg(); e.preventDefault(); return; }
