@@ -28,6 +28,7 @@ mod spectrum;
 mod stats;
 mod updater;
 mod agent;
+mod localai;
 
 use std::{
     cell::Cell,
@@ -167,10 +168,12 @@ enum UserEvent {
     DownloadStarted(u64, String, String),
     /// A download ended: (url, final path, ok).
     DownloadDone(String, Option<String>, bool),
-    /// Claude's answer to request `seq` (agent.rs).
-    Claude(u64, Result<Value, String>),
-    /// A page's answer to one of Claude's tool scripts: (seq, JSON).
-    ClaudeTool(u64, String),
+    /// The AI model's answer to request `seq` (agent.rs).
+    AiReply(u64, Result<Value, String>),
+    /// A page's answer to one of the AI's tool scripts: (seq, JSON).
+    AiTool(u64, String),
+    /// Progress setting up the free AI (localai.rs), or its result.
+    AiSetup(Value),
 }
 
 /// A closed tab, remembered so ctrl+shift+t can put it back: its page, workspace, place in
@@ -486,7 +489,7 @@ struct App {
     pull_at: std::cell::Cell<Option<(f64, f64)>>,
     /// A gap-drag is previewing a snap: pages are hidden while the outlines show.
     snapping: bool,
-    /// Claude: the chat and the run in progress (agent.rs).
+    /// The AI chat and the run in progress (agent.rs).
     agent: agent::Agent,
     /// A text box in ULTRA's own UI has the keyboard (hover-to-focus must not take it away).
     ui_typing: bool,
@@ -3111,7 +3114,7 @@ impl App {
                 self.place_at_cursor(id);
                 self.pull_at.set(None);
             }
-            "aisend" | "aistop" | "ainew" | "aikey" | "aimodel" | "aistate" => self.agent_cmd(cmd, arg),
+            "aisend" | "aistop" | "ainew" | "aisetup" | "aimodel" | "aistate" => self.agent_cmd(cmd, arg),
             "overview" | "settings" | "palette" | "urlpanel" | "downloads" | "friends" | "tabsearch" | "omnibar" | "layouts" | "claude" => {
                 // These panels cover the content area, so pages are hidden while open.
                 let on = arg.as_bool().unwrap_or(!self.overlay);
@@ -3847,8 +3850,9 @@ impl App {
                 }
             }
             UserEvent::Procs(p) => self.on_procs(p),
-            UserEvent::Claude(seq, r) => self.agent_reply(seq, r),
-            UserEvent::ClaudeTool(seq, r) => self.agent_js_done(seq, r),
+            UserEvent::AiReply(seq, r) => self.agent_reply(seq, r),
+            UserEvent::AiTool(seq, r) => self.agent_js_done(seq, r),
+            UserEvent::AiSetup(v) => self.agent_setup_event(v),
             UserEvent::Find(r) => {
                 let _ = self.ui.evaluate_script(&format!("ultra.findResult({})", json!(r)));
             }

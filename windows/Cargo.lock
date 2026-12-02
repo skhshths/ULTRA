@@ -2821,7 +2821,6 @@ dependencies = [
  "chacha20poly1305",
  "ed25519-dalek",
  "miniz_oxide",
- "native-tls",
  "pulldown-cmark",
  "rand_core",
  "rusqlite",

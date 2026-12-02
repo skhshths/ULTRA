@@ -501,7 +501,7 @@ body.bmbar #bmbar { display: flex; }
 #dlbtn.ping { animation: dlping .8s var(--ease) 2; }
 @keyframes dlping { 50% { color: var(--acc); text-shadow: 0 0 10px var(--acc); } }
 #dl { display: grid; place-items: center; background: rgba(20,20,20,.7); }
-/* Claude (ctrl+`) */
+/* AI chat (ctrl+`) */
 #ai { display: flex; justify-content: center; background: rgba(16,16,16,.94); }
 #aibox { width: min(880px, 96%); height: 100%; display: flex; flex-direction: column; background: #141414; border-left: 1px solid #222; border-right: 1px solid #222;
   transform: translateY(-6px); transition: transform var(--med) var(--ease); }
@@ -535,6 +535,11 @@ body.bmbar #bmbar { display: flex; }
 #aistop { display: none; }
 #ai.busy #aistop { display: inline-block; }
 #ai .pft { padding: 0 16px 10px; }
+#aisetup { padding: 14px 16px; border-top: 1px solid #1f1f1f; color: var(--dim); font-size: 12px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+#aisetup .t { line-height: 1.6; }
+#aisetup .bar { width: 100%; height: 3px; background: #262626; }
+#aisetup .bar b { display: block; height: 100%; width: 0; background: var(--acc); transition: width .4s linear; }
+.am.ai { color: #dcdcdc; }
 #aibtn { display: none; position: relative; color: var(--acc); font-size: 13px; padding: 2px 6px; cursor: pointer; }
 #aibtn.busy, #aibtn.unread { display: inline-block; }
 #aibtn.busy { animation: aipulse 1.4s ease-in-out infinite; }
@@ -654,7 +659,7 @@ body.noscs .hp .scs { display: none; }
   <div id="urlwrap"><span class="p">›</span><input id="url" spellcheck="false" autocomplete="off"><span id="shield" style="display:none"></span><span id="star" title="bookmark (ctrl+d)">☆</span></div><div id="findbar"><span class="p">⌕</span><input id="findq" placeholder="find in page" spellcheck="false" autocomplete="off"><span id="findn"></span><span class="fb" id="find-prev" title="previous (shift+enter)">↑</span><span class="fb" id="find-next" title="next (enter)">↓</span><span class="fb" id="find-x" title="close (esc)">✕</span></div>
   <span id="zoomchip" class="chip" title="unzoom (ctrl+shift+f)">⛶ zoom</span>
   <span id="stats"></span><span id="trim" class="chip" title="put every hidden tab to sleep">trim</span>
-  <span id="clock"></span><span id="aibtn" title="Claude (ctrl+`)">✳<i></i></span><span id="frbtn" title="friends & chat (ctrl+shift+c)">@<i></i></span><span id="dlbtn" title="downloads (ctrl+j)"><i><b></b></i>↓</span><span id="cfgbtn" title="settings (ctrl+,)"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="display:block"><path fill="currentColor" d="M9.4 1.2l.4 1.7c.4.1.8.3 1.1.5l1.5-.9 1.3 1.3-.9 1.5c.2.3.4.7.5 1.1l1.7.4v1.9l-1.7.4c-.1.4-.3.8-.5 1.1l.9 1.5-1.3 1.3-1.5-.9c-.3.2-.7.4-1.1.5l-.4 1.7H7.5l-.4-1.7c-.4-.1-.8-.3-1.1-.5l-1.5.9-1.3-1.3.9-1.5c-.2-.3-.4-.7-.5-1.1L1.9 9V7.1l1.7-.4c.1-.4.3-.8.5-1.1l-.9-1.5 1.3-1.3 1.5.9c.3-.2.7-.4 1.1-.5l.4-1.7h1.9zM8.5 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/></svg></span>
+  <span id="clock"></span><span id="aibtn" title="AI (ctrl+`)">✳<i></i></span><span id="frbtn" title="friends & chat (ctrl+shift+c)">@<i></i></span><span id="dlbtn" title="downloads (ctrl+j)"><i><b></b></i>↓</span><span id="cfgbtn" title="settings (ctrl+,)"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="display:block"><path fill="currentColor" d="M9.4 1.2l.4 1.7c.4.1.8.3 1.1.5l1.5-.9 1.3 1.3-.9 1.5c.2.3.4.7.5 1.1l1.7.4v1.9l-1.7.4c-.1.4-.3.8-.5 1.1l.9 1.5-1.3 1.3-1.5-.9c-.3.2-.7.4-1.1.5l-.4 1.7H7.5l-.4-1.7c-.4-.1-.8-.3-1.1-.5l-1.5.9-1.3-1.3.9-1.5c-.2-.3-.4-.7-.5-1.1L1.9 9V7.1l1.7-.4c.1-.4.3-.8.5-1.1l-.9-1.5 1.3-1.3 1.5.9c.3-.2.7-.4 1.1-.5l.4-1.7h1.9zM8.5 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/></svg></span>
   <div class="wc"><div id="wmin">─</div><div id="wmax">□</div><div id="wq" class="q">✕</div></div>
 </div>
 <div id="bmbar"></div><div id="coffee"><span class="msg">☕ <b>enjoying ULTRA?</b> it's made by a tiny team. if it's saved you some time, you can buy us a coffee.</span>
@@ -783,12 +788,12 @@ body.noscs .hp .scs { display: none; }
   <div class="oft"><span><b>enter</b> open</span><span><b>shift+enter</b> new tab</span><span><b>↑↓</b> choose</span><span><b>esc</b> close</span></div>
 </div></div>
 <div id="ai" class="ovl" tabindex="-1"><div id="aibox">
-  <div id="aihd"><b>✳ Claude</b><span id="aisub"></span><span class="sp"></span><select id="aimodel" title="model"></select><button id="ainew" title="clear the chat and start over">new chat</button><button id="aikeybtn" title="change or remove your API key">key</button><button id="aiclose" title="close (ctrl+` or esc) · Claude keeps working">✕</button></div>
+  <div id="aihd"><b>✳ AI</b><span id="aisub"></span><span class="sp"></span><select id="aimodel" title="model"></select><button id="ainew" title="clear the chat and start over">new chat</button><button id="aiclose" title="close (ctrl+` or esc) · the AI keeps working">✕</button></div>
   <div id="ailog"></div>
   <div id="aiwork"></div>
-  <div id="aikeyrow"><span class="w">Claude uses your own Anthropic API key (create one at console.anthropic.com). It's stored encrypted on this computer and only ever sent to api.anthropic.com; usage is billed to your account.</span><input id="aikey" type="password" placeholder="paste your API key (sk-ant-…) and press enter" spellcheck="false" autocomplete="off"><button id="aikeysave" class="pri">save</button><button id="aikeydel">remove key</button></div>
-  <div id="aiin"><textarea id="aiq" rows="1" placeholder="ask Claude to do something with the tabs in this workspace…" spellcheck="false"></textarea><button id="aistop">stop</button><button id="aigo" class="pri">send</button></div>
-  <div class="pft">enter send · shift+enter new line · esc close · ctrl+` toggle · Claude keeps working while this is closed</div>
+  <div id="aisetup"><div class="t"></div><div class="bar"><b></b></div><button id="aisetupgo" class="pri">set up the free AI</button></div>
+  <div id="aiin"><textarea id="aiq" rows="1" placeholder="ask the AI to do something with the tabs in this workspace…" spellcheck="false"></textarea><button id="aistop">stop</button><button id="aigo" class="pri">send</button></div>
+  <div class="pft">enter send · shift+enter new line · esc close · ctrl+` toggle · the AI keeps working while this is closed</div>
 </div></div>
 <div id="tp" class="ovl" tabindex="-1"><div id="tpbox"><div class="tphd">pull a tab here</div><div id="tplist"></div><div class="tpft">click · 1‥9 · enter · esc</div></div></div>
 <div id="lo" class="ovl" tabindex="-1"><div class="pbox">
@@ -1284,7 +1289,7 @@ $('#dl-clear').onclick = () => send('dl', ['clear', 0]);
   const groups = [
     ['TABS', [[`${M}+t`, 'new tab'], [`${M}+w`, 'close tab'], [`${M}+shift+t`, 'reopen closed tab'], [`${M}+1‥8`, 'jump to tab'],
       [`${M}+9`, 'last tab'], ['middle-click', 'close a tab'], ['right-click', 'put a tab to sleep']]],
-    ['PANES', [[`${M}+shift+e`, 'new pane at cursor'], ['ctrl+tab', 'pull a tab to cursor (list at the mouse)'], [`${M}+shift+w`, 'close pane at cursor'], [`${M}+shift+a`, 'search every tab'], [`${M}+shift+b`, 'find in page'], [`${M}+shift+o`, 'save / open layouts'], ['ctrl+`', 'Claude: chat that can use your tabs'], [`${M}+shift+q`, 'hide pane, keep its tab'],
+    ['PANES', [[`${M}+shift+e`, 'new pane at cursor'], ['ctrl+tab', 'pull a tab to cursor (list at the mouse)'], [`${M}+shift+w`, 'close pane at cursor'], [`${M}+shift+a`, 'search every tab'], [`${M}+shift+b`, 'find in page'], [`${M}+shift+o`, 'save / open layouts'], ['ctrl+`', 'AI chat that can use your tabs (free, on this PC)'], [`${M}+shift+q`, 'hide pane, keep its tab'],
       [`${M}+shift+r`, 'blank tab at cursor'], [`${M}+shift+f`, 'zoom pane at cursor'], [`${M}+${A}+arrows`, 'move focus between panes'],
       ['click', 'focus a pane'], ['drag a gap', 'snap the pane beside it along the whole side']]],
     ['WORKSPACES', [[`${M}+${A}+1‥9`, 'switch workspace'], [`${M}+${A}+shift+1‥9`, 'send tab to workspace'],
@@ -2549,9 +2554,10 @@ $('#wq').onclick = () => send('quit');
 document.querySelectorAll('.rz').forEach((r) => r.addEventListener('mousedown', (e) => { if (e.button === 0) send('resize', r.dataset.d); }));
 document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input')) e.preventDefault(); });
 
-// ── Claude (ctrl+`): a full-page chat with Claude, which can see and use this workspace's tabs.
-// The run itself lives in ULTRA (agent.rs), so it keeps going while this is closed; the ✳ in the
-// top bar pulses while it works and gets a dot when it has answered. ──
+// ── AI (ctrl+`): a full-page chat with a free AI model that runs on this PC and can see and use
+// this workspace's tabs. ULTRA downloads the engine and model into its own folder the first time
+// (one button), and runs it hidden. The run lives in ULTRA (agent.rs), so it keeps going while this
+// is closed; the ✳ in the top bar pulses while it works and gets a dot when it has answered. ──
 var aiOn = false; let AI = { log: [], busy: false, key: false, models: [] }, aiSeen = 0;
 function setAi(on) {
   aiOn = on;
@@ -2563,25 +2569,41 @@ function setAi(on) {
     $('#aibtn').classList.remove('unread');
     send('aistate');
     drawAi(true);
-    setTimeout(() => (AI.key ? $('#aiq') : $('#aikey')).focus(), 0);
-  } else { $('#aiq').blur(); $('#aikey').blur(); $('#ai').classList.remove('keyedit'); }
+    setTimeout(() => (AI.key ? $('#aiq') : $('#aisetupgo')).focus(), 0);
+  } else { $('#aiq').blur(); }
   renderPanes();
 }
 function closeAi() { setAi(false); send('claude', false); }
 const aiFmt = (t) => esc(t).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+const gb = (n) => (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + ' GB';
 function drawAi(bottom) {
   const box = $('#ai'), lg = $('#ailog'), log = AI.log || [];
   box.classList.toggle('busy', !!AI.busy);
   box.classList.toggle('nokey', !AI.key);
   const near = bottom || lg.scrollHeight - lg.scrollTop - lg.clientHeight < 90;
-  lg.innerHTML = log.length ? log.map((m) => `<div class="am ${esc(m.r)}">${m.r === 'tool' ? '› ' : ''}${aiFmt(m.t)}</div>`).join('')
-    : `<div id="aiempty"><b>Claude can use the tabs in this workspace.</b><br>Ask it to look something up, compare pages, fill in a search, or work through a site: it opens tabs, reads pages, clicks and types, and you can watch it in your panes.<br>It asks before sending, buying, deleting or submitting your details, and never types passwords or payment details.${AI.private ? '<br><br>It doesn\'t work in the private workspace.' : ''}</div>`;
+  lg.innerHTML = log.length ? log.map((m) => `<div class="am ${m.r === 'claude' ? 'ai' : esc(m.r)}">${m.r === 'tool' ? '› ' : ''}${aiFmt(m.t)}</div>`).join('')
+    : `<div id="aiempty"><b>A free AI that can use the tabs in this workspace.</b><br>Ask it to look something up, compare pages, fill in a search, or work through a site: it opens tabs, reads pages, clicks and types, and you can watch it in your panes.<br>It runs on this computer: nothing you ask goes online to an AI service. It asks before sending, buying, deleting or submitting your details, and never types passwords or payment details.${AI.private ? '<br><br>It doesn\'t work in the private workspace.' : ''}</div>`;
   if (near) lg.scrollTop = lg.scrollHeight;
   const sel = $('#aimodel'), ms = AI.models || [];
-  if (sel.options.length !== ms.length) sel.innerHTML = ms.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
+  if ([...sel.options].map((o) => o.value).join() !== ms.map((m) => m[0]).join()) sel.innerHTML = ms.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
   if (AI.model && sel.value !== AI.model) sel.value = AI.model;
-  setText($('#aisub'), AI.key ? `key …${AI.hint || ''}` : 'no API key yet');
+  sel.style.display = ms.length > 1 ? '' : 'none';
+  setText($('#aisub'), AI.sub || '');
   setText($('#aiwork'), AI.busy ? `working… ${AI.steps || 0} step${AI.steps === 1 ? '' : 's'} so far · you can close this, it keeps going` : '');
+  // Setup: one button, then a progress bar.
+  const su = AI.setup, card = $('#aisetup'), go = $('#aisetupgo');
+  card.style.display = AI.key ? 'none' : '';
+  let t, pct = -1;
+  if (su && su.error) t = `Setup stopped: ${su.error}`;
+  else if (su && su.step) { t = su.step + (su.total ? ` · ${gb(su.done)} of ${gb(su.total)}` : '…'); if (su.total) pct = Math.min(100, 100 * su.done / su.total); }
+  else if (AI.settingUp) t = 'starting the AI…';
+  else if (AI.installed) t = `The AI engine is set up. It still needs its model (about ${AI.modelGB} GB, downloaded once).`;
+  else t = `To use the free AI, ULTRA downloads it once into its own folder: about ${(AI.engineGB + AI.modelGB).toFixed(1)} GB in all. Nothing is installed on your computer, and it runs offline after that.`;
+  setText(card.querySelector('.t'), t);
+  card.querySelector('.bar').style.display = pct >= 0 ? '' : 'none';
+  card.querySelector('.bar b').style.width = Math.max(0, pct) + '%';
+  go.style.display = AI.settingUp ? 'none' : '';
+  setText(go, su && su.error ? 'try again' : AI.installed ? 'download the model' : 'set up the free AI');
 }
 ultra.claude = (on) => setAi(on);
 ultra.claudeState = (st) => {
@@ -2591,9 +2613,10 @@ ultra.claudeState = (st) => {
   aiSeen = Math.min(aiSeen, n);
   const btn = $('#aibtn');
   btn.classList.toggle('busy', !!AI.busy);
-  btn.classList.toggle('unread', !aiOn && (AI.log || []).slice(aiSeen).some((m) => m.r === 'claude' || m.r === 'error'));
-  btn.title = AI.busy ? 'Claude is working (ctrl+`)' : 'Claude answered (ctrl+`)';
+  btn.classList.toggle('unread', !aiOn && (AI.log || []).slice(aiSeen).some((m) => m.r === 'ai' || m.r === 'claude' || m.r === 'error'));
+  btn.title = AI.busy ? 'the AI is working (ctrl+`)' : 'the AI answered (ctrl+`)';
   drawAi(false);
+  if (aiOn && AI.key && document.activeElement === $('#aisetupgo')) $('#aiq').focus();
 };
 function aiSend() {
   const q = $('#aiq'), v = q.value.trim();
@@ -2601,29 +2624,15 @@ function aiSend() {
   q.value = ''; q.style.height = '';
   send('aisend', v);
 }
-function aiKey() {
-  const k = $('#aikey'), v = k.value.trim();
-  k.value = '';
-  if (!v) return;
-  $('#ai').classList.remove('keyedit');
-  send('aikey', v);
-  setTimeout(() => $('#aiq').focus(), 0);
-}
 $('#aiq').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { aiSend(); e.preventDefault(); }
   else if (e.key === 'Escape') { closeAi(); e.preventDefault(); e.stopPropagation(); }
 });
 $('#aiq').addEventListener('input', () => { const q = $('#aiq'); q.style.height = ''; q.style.height = Math.min(q.scrollHeight + 2, innerHeight * 0.3) + 'px'; });
-$('#aikey').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { aiKey(); e.preventDefault(); }
-  else if (e.key === 'Escape') { closeAi(); e.preventDefault(); e.stopPropagation(); }
-});
 $('#aigo').onclick = aiSend;
 $('#aistop').onclick = () => send('aistop');
 $('#ainew').onclick = () => { send('ainew'); $('#aiq').focus(); };
-$('#aikeybtn').onclick = () => { $('#ai').classList.toggle('keyedit'); $('#aikey').focus(); };
-$('#aikeysave').onclick = aiKey;
-$('#aikeydel').onclick = () => { send('aikey', ''); $('#ai').classList.remove('keyedit'); };
+$('#aisetupgo').onclick = () => send('aisetup');
 $('#aimodel').onchange = () => send('aimodel', $('#aimodel').value);
 $('#aiclose').onclick = closeAi;
 $('#aibtn').onclick = () => aiOn ? closeAi() : send('claude', true);

@@ -141,7 +141,7 @@ pub fn releases_page(repo: &str) -> String {
 }
 
 /// The system's own curl (Windows 10+ and macOS ship one), by full path.
-fn curl() -> std::process::Command {
+pub(crate) fn curl() -> std::process::Command {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

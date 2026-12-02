@@ -2891,7 +2891,6 @@ dependencies = [
  "ed25519-dalek",
  "libc",
  "miniz_oxide",
- "native-tls",
  "objc2",
  "objc2-app-kit",
  "objc2-core-foundation",

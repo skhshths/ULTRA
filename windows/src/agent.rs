@@ -1,75 +1,152 @@
-//! Claude in ULTRA: the user's own Anthropic API key drives an agent that can see and use the
-//! tabs in the current workspace (list, open, read, click, type, scroll). The loop itself lives in
-//! main.rs (it needs the webviews); this file holds the key storage, the request, the tools, the
-//! system prompt and the script that reads and works pages.
-//!
-//! The key is stored encrypted for this Windows user (DPAPI), is never sent to ULTRA's own UI,
-//! and only ever goes to api.anthropic.com.
+//! ULTRA's AI: a free model running on this computer (through the portable Ollama in
+//! localai.rs) that can see and use the tabs in the current workspace: list, open, read, click,
+//! type, scroll. Nothing goes to any online AI service. This file holds the request, the tools,
+//! the system prompt, the script that reads and works pages, and the loop (an `impl App` block,
+//! since it needs the webviews).
 
 use super::{inset, pages, resolve, App, UserEvent, HOME, PRIVATE_WS};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::io::{Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
-use std::path::Path;
+use std::net::TcpStream;
 use std::time::{Duration, Instant};
 
-pub const API_HOST: &str = "api.anthropic.com";
-/// The models the chat offers; the first is the default.
-pub const MODELS: &[(&str, &str)] = &[
-    ("claude-opus-5-5", "Claude Opus 5.5"),
-    ("claude-sonnet-5-5", "Claude Sonnet 5.5"),
-    ("claude-haiku-5-5", "Claude Haiku 5.5"),
-];
-/// Tool calls one request may lead to before Claude stops and checks in.
+/// Tool calls one request may lead to before the AI stops and checks in.
 pub const MAX_STEPS: usize = 80;
-/// How much of a page's text one read hands to Claude.
-const PAGE_TEXT: usize = 16_000;
-
-const KEY_FILE: &str = "claude.key";
+/// How much of a page's text one read hands to the model.
+const PAGE_TEXT: usize = 12_000;
 
 pub fn model_ok(m: &str) -> bool {
-    MODELS.iter().any(|(id, _)| *id == m)
+    !m.is_empty() && m.len() < 120 && m.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.:/".contains(&b))
 }
 
-/// A key as the console hands it out: `sk-ant-…`, printable, no spaces.
-pub fn key_ok(k: &str) -> bool {
-    k.starts_with("sk-ant-") && (20..=400).contains(&k.len()) && k.bytes().all(|b| b.is_ascii_graphic())
+fn local_http(method: &str, path: &str, body: &[u8], wait: Duration) -> Result<(u16, Value), String> {
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], crate::localai::port()));
+    let mut s = TcpStream::connect_timeout(&addr, Duration::from_millis(400))
+        .map_err(|_| "the AI engine isn't running".to_string())?;
+    let _ = s.set_read_timeout(Some(wait));
+    let head = format!(
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    s.write_all(head.as_bytes()).and_then(|_| s.write_all(body)).map_err(|e| e.to_string())?;
+    let mut raw = Vec::new();
+    s.read_to_end(&mut raw).map_err(|e| format!("the AI engine stopped answering ({e})"))?;
+    parse_response(&raw)
 }
 
-pub fn save_key(dir: &Path, key: &str) -> Result<(), String> {
-    let key = key.trim();
-    if !key_ok(key) {
-        return Err("that doesn't look like an Anthropic API key (they start with sk-ant-)".into());
+/// A quick GET to the engine (is it up?).
+pub fn local_get(path: &str) -> Result<(u16, Value), String> {
+    local_http("GET", path, b"", Duration::from_secs(3))
+}
+
+/// The models Ollama has downloaded (empty when it isn't running).
+pub fn ollama_models() -> Vec<String> {
+    match local_http("GET", "/api/tags", b"", Duration::from_secs(3)) {
+        Ok((200, v)) => v["models"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|m| m["name"].as_str().map(String::from))
+            .filter(|n| model_ok(n))
+            .take(40)
+            .collect(),
+        _ => Vec::new(),
     }
-    let (data, _) = crate::identity::protect(key.as_bytes());
-    let path = dir.join(KEY_FILE);
-    std::fs::write(&path, data).map_err(|e| format!("couldn't save the key ({e})"))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+}
+
+/// One turn with a local model: the chat (kept in the Messages API's shape) is converted to
+/// Ollama's, and the answer converted back, so the loop doesn't care which model runs it.
+pub fn ollama_call(model: &str, messages: &[Value]) -> Result<Value, String> {
+    let body = serde_json::to_vec(&ollama_body(model, messages)).map_err(|e| e.to_string())?;
+    let (status, v) = local_http("POST", "/api/chat", &body, Duration::from_secs(900))?;
+    if status != 200 {
+        let e = v["error"].as_str().unwrap_or("");
+        return Err(if e.contains("does not support tools") {
+            format!("{model} can't use tools, so it can't work your tabs: pick another model (qwen3 or llama3.1 can)")
+        } else if e.contains("not found") {
+            format!("{model} isn't downloaded yet: set it up from the chat")
+        } else {
+            format!("the AI engine answered {status}: {e}")
+        });
     }
-    Ok(())
+    Ok(from_ollama(&v))
 }
 
-pub fn load_key(dir: &Path) -> Option<String> {
-    let data = std::fs::read(dir.join(KEY_FILE)).ok()?;
-    let k = String::from_utf8(crate::identity::unprotect(&data)?).ok()?;
-    key_ok(&k).then_some(k)
+fn ollama_body(model: &str, messages: &[Value]) -> Value {
+    let mut out = vec![json!({ "role": "system", "content": SYSTEM })];
+    let mut names = std::collections::HashMap::new();
+    for m in messages {
+        let blocks = m["content"].as_array().cloned().unwrap_or_default();
+        let text = blocks.iter().filter(|b| b["type"] == "text").filter_map(|b| b["text"].as_str()).collect::<Vec<_>>().join("\n\n");
+        if m["role"] == "assistant" {
+            let calls: Vec<Value> = blocks
+                .iter()
+                .filter(|b| b["type"] == "tool_use")
+                .map(|b| {
+                    names.insert(b["id"].as_str().unwrap_or("").to_string(), b["name"].clone());
+                    json!({ "function": { "name": b["name"], "arguments": b["input"] } })
+                })
+                .collect();
+            let mut a = json!({ "role": "assistant", "content": text });
+            if !calls.is_empty() {
+                a["tool_calls"] = json!(calls);
+            }
+            out.push(a);
+        } else {
+            for b in blocks.iter().filter(|b| b["type"] == "tool_result") {
+                let name = names.get(b["tool_use_id"].as_str().unwrap_or("")).cloned().unwrap_or(Value::Null);
+                out.push(json!({ "role": "tool", "tool_name": name, "content": b["content"].as_str().unwrap_or("") }));
+            }
+            if !text.is_empty() {
+                out.push(json!({ "role": "user", "content": text }));
+            }
+        }
+    }
+    let tools: Vec<Value> = tools()
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|t| json!({ "type": "function", "function": { "name": t["name"], "description": t["description"], "parameters": t["input_schema"] } }))
+        .collect();
+    json!({ "model": model, "messages": out, "tools": tools, "stream": false, "options": { "num_ctx": 16384 } })
 }
 
-pub fn forget_key(dir: &Path) {
-    let _ = std::fs::remove_file(dir.join(KEY_FILE));
+fn from_ollama(v: &Value) -> Value {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let msg = &v["message"];
+    let mut text = msg["content"].as_str().unwrap_or("").to_string();
+    // Some models still write their thinking inline.
+    if let (Some(a), Some(b)) = (text.find("<think>"), text.find("</think>")) {
+        if a < b {
+            text.replace_range(a..b + "</think>".len(), "");
+        }
+    }
+    let mut content = Vec::new();
+    if !text.trim().is_empty() {
+        content.push(json!({ "type": "text", "text": text.trim() }));
+    }
+    for c in msg["tool_calls"].as_array().into_iter().flatten() {
+        let f = &c["function"];
+        let input = match &f["arguments"] {
+            Value::String(s) => serde_json::from_str(s).unwrap_or(json!({})),
+            Value::Object(_) => f["arguments"].clone(),
+            _ => json!({}),
+        };
+        let id = format!("call_{}", N.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+        content.push(json!({ "type": "tool_use", "id": id, "name": f["name"], "input": input }));
+    }
+    let stop = if content.iter().any(|b| b["type"] == "tool_use") {
+        "tool_use"
+    } else if v["done_reason"] == "length" {
+        "max_tokens"
+    } else {
+        "end_turn"
+    };
+    json!({ "content": content, "stop_reason": stop })
 }
 
-/// The last four characters, so the chat can show which key is in use.
-pub fn key_hint(k: &str) -> String {
-    let n = k.chars().count();
-    k.chars().skip(n.saturating_sub(4)).collect()
-}
-
-pub const SYSTEM: &str = "You are Claude, working inside ULTRA, a tiling web browser, for the person using it. \
+pub const SYSTEM: &str = "You are ULTRA's AI assistant, working inside ULTRA, a tiling web browser, for the person using it. \
 You can see and use the tabs in their current workspace with the tools: list the tabs, open new ones, \
 go to an address or search, read a page (its text and a numbered list of the things you can click or type into), \
 click, type, press keys, scroll and go back. The person can watch you work in their panes.\n\n\
@@ -124,90 +201,6 @@ pub fn tools() -> Value {
         tool("close_tab", "Close a tab.", json!({ "tab": tab }), &["tab"]),
         tool("wait", "Wait a few seconds for a slow page.", json!({ "seconds": { "type": "integer", "description": "1 to 10" } }), &["seconds"]),
     ])
-}
-
-/// The request body for the next turn.
-pub fn body(model: &str, messages: &[Value]) -> Value {
-    let mut b = json!({
-        "model": model,
-        "max_tokens": 16000,
-        "system": SYSTEM,
-        "tools": tools(),
-        "messages": messages,
-        "output_config": { "effort": "medium" },
-        // Cache the tools, system prompt and conversation so far between turns.
-        "cache_control": { "type": "ephemeral" },
-    });
-    // When a model's safety checks decline a request, the API retries it on a fallback model.
-    if model != "claude-haiku-5-5" {
-        b["fallbacks"] = json!("default");
-    }
-    b
-}
-
-/// One request to the Messages API (retried on rate limits, overload and server errors).
-pub fn call(key: &str, body: &Value) -> Result<Value, String> {
-    let data = serde_json::to_vec(body).map_err(|e| e.to_string())?;
-    let mut wait = Duration::from_secs(2);
-    for attempt in 0..4 {
-        match post(key, &data) {
-            Ok((200, v)) => return Ok(v),
-            Ok((status, v)) => {
-                let msg = v["error"]["message"].as_str().unwrap_or("").to_string();
-                let retry = matches!(status, 408 | 409 | 429 | 500..=599) && attempt < 3;
-                if !retry {
-                    return Err(match status {
-                        401 => "the API key was refused: check it with the key button in the chat".to_string(),
-                        403 => format!("this key isn't allowed to do that: {msg}"),
-                        429 => format!("rate limited by the API: {msg}"),
-                        400 if msg.contains("credit") => format!("your Anthropic account is out of credit: {msg}"),
-                        _ => format!("the API answered {status}: {msg}"),
-                    });
-                }
-            }
-            Err(e) if attempt >= 3 => return Err(e),
-            Err(_) => {}
-        }
-        std::thread::sleep(wait);
-        wait *= 2;
-    }
-    Err("the API didn't answer".into())
-}
-
-fn post(key: &str, data: &[u8]) -> Result<(u16, Value), String> {
-    // Test builds: ULTRA_CLAUDE_TEST_PORT sends requests to a fake API on this computer instead, and
-    // never with the key.
-    let test = crate::edition::TEST_SWITCHES.then(|| std::env::var("ULTRA_CLAUDE_TEST_PORT").ok()).flatten();
-    if let Some(port) = test.and_then(|p| p.parse::<u16>().ok()) {
-        let mut s = TcpStream::connect(("127.0.0.1", port)).map_err(|e| e.to_string())?;
-        let head = format!(
-            "POST /v1/messages HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-            data.len()
-        );
-        s.write_all(head.as_bytes()).and_then(|_| s.write_all(data)).map_err(|e| e.to_string())?;
-        let mut raw = Vec::new();
-        s.read_to_end(&mut raw).map_err(|e| e.to_string())?;
-        return parse_response(&raw);
-    }
-    let addr = (API_HOST, 443).to_socket_addrs().map_err(|e| format!("couldn't find {API_HOST} ({e})"))?;
-    let tcp = addr
-        .into_iter()
-        .find_map(|a| TcpStream::connect_timeout(&a, Duration::from_secs(10)).ok())
-        .ok_or_else(|| format!("couldn't reach {API_HOST}"))?;
-    let _ = tcp.set_read_timeout(Some(Duration::from_secs(600)));
-    let _ = tcp.set_write_timeout(Some(Duration::from_secs(60)));
-    let tls = native_tls::TlsConnector::new().map_err(|e| e.to_string())?;
-    let mut s = tls.connect(API_HOST, tcp).map_err(|e| format!("couldn't connect securely to {API_HOST} ({e})"))?;
-    let head = format!(
-        "POST /v1/messages HTTP/1.1\r\nHost: {API_HOST}\r\nUser-Agent: ULTRA\r\nContent-Type: application/json\r\n\
-         x-api-key: {key}\r\nanthropic-version: 2026-10-21\r\nanthropic-beta: server-side-fallback-2026-07-01\r\n\
-         Content-Length: {}\r\nConnection: close\r\n\r\n",
-        data.len()
-    );
-    s.write_all(head.as_bytes()).and_then(|_| s.write_all(data)).map_err(|e| e.to_string())?;
-    let mut raw = Vec::new();
-    s.read_to_end(&mut raw).map_err(|e| e.to_string())?;
-    parse_response(&raw)
 }
 
 /// Status and JSON body of an HTTP/1.1 response (plain or chunked).
@@ -374,7 +367,7 @@ pub fn unwrap_js(r: &str) -> String {
     }
 }
 
-/// How long a page has to answer a script before Claude is told it didn't.
+/// How long a page has to answer a script before the AI is told it didn't.
 const JS_TIMEOUT: Duration = Duration::from_secs(20);
 /// After a click, Enter or a new address: wait at least this long, then until it stops loading.
 const SETTLE_MIN: Duration = Duration::from_millis(800);
@@ -409,21 +402,57 @@ pub struct Agent {
     seq: u64,
     pub busy: bool,
     loaded: bool,
-    key: Option<String>,
     model: String,
     messages: Vec<Value>,
-    /// What the chat shows: {r: you | claude | tool | note | error, t: text}.
+    /// What the chat shows: {r: you | ai | tool | note | error, t: text}.
     log: Vec<Value>,
     steps: usize,
-    /// Tool calls from Claude's last answer still to run, and the results so far.
+    /// Tool calls from the model's last answer still to run, and the results so far.
     queue: VecDeque<Value>,
     results: Vec<Value>,
     wait: Option<Wait>,
     pub due: Option<Instant>,
-    /// The workspace the request came from (its tabs are the ones Claude works with).
+    /// The workspace the request came from (its tabs are the ones the AI works with).
     ws: usize,
-    /// What the person typed while Claude was working: it goes along with the next tool results.
+    /// What the person typed while the AI was working: it goes along with the next tool results.
     steer: Vec<String>,
+    /// Models the engine has downloaded.
+    local: Vec<String>,
+    /// The hidden engine ULTRA started (shared with the setup thread).
+    engine: std::sync::Arc<std::sync::Mutex<Option<std::process::Child>>>,
+    /// Setup: a download in progress ({step, done, total}), or what went wrong.
+    setup: Option<Value>,
+    setting_up: bool,
+    /// The engine answered and said which models it has.
+    ready: bool,
+}
+
+impl Drop for Agent {
+    fn drop(&mut self) {
+        if let Ok(mut e) = self.engine.lock() {
+            if let Some(c) = e.as_mut() {
+                let _ = c.kill();
+            }
+        }
+    }
+}
+
+/// Make sure ULTRA's engine is running (start it if not). Call off the UI thread: it waits.
+fn ensure_engine(data: &std::path::Path, engine: &std::sync::Mutex<Option<std::process::Child>>) -> Result<(), String> {
+    if local_get("/api/version").is_ok() {
+        return Ok(());
+    }
+    if let Ok(mut e) = engine.lock() {
+        let alive = e.as_mut().is_some_and(|c| matches!(c.try_wait(), Ok(None)));
+        if !alive {
+            *e = crate::localai::start(data);
+        }
+    }
+    if crate::localai::wait_ready(Duration::from_secs(40)) {
+        Ok(())
+    } else {
+        Err("the AI engine didn't start; try closing and reopening the chat".into())
+    }
 }
 
 fn clip(s: &str, n: usize) -> String {
@@ -436,7 +465,7 @@ fn clip(s: &str, n: usize) -> String {
 }
 
 /// Old page reads are trimmed so a long run doesn't fill the context (the newest stay whole).
-fn trimmed(messages: &[Value]) -> Vec<Value> {
+fn trimmed(messages: &[Value], keep: usize) -> Vec<Value> {
     let mut m = messages.to_vec();
     let mut big = Vec::new();
     for (i, msg) in m.iter().enumerate() {
@@ -446,11 +475,65 @@ fn trimmed(messages: &[Value]) -> Vec<Value> {
             }
         }
     }
-    for &(i, j) in big.iter().rev().skip(3) {
+    for &(i, j) in big.iter().rev().skip(keep) {
         let c = m[i]["content"][j]["content"].as_str().unwrap_or("").chars().take(600).collect::<String>();
         m[i]["content"][j]["content"] = json!(format!("{c}\n… [older page read, trimmed; read the page again if you need it]"));
     }
     m
+}
+
+/// The host part of a URL, lowercased, without port, brackets or trailing dot.
+fn url_host(url: &str) -> String {
+    let rest = url.split_once("://").map_or(url, |(_, r)| r);
+    let auth = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = auth.rsplit_once('@').map_or(auth, |(_, h)| h).to_ascii_lowercase();
+    let host = if let Some(h) = host.strip_prefix('[') {
+        h.split(']').next().unwrap_or("").to_string()
+    } else {
+        host.rsplit_once(':').filter(|(_, p)| p.bytes().all(|b| b.is_ascii_digit())).map_or(host.clone(), |(h, _)| h.to_string())
+    };
+    host.trim_end_matches('.').to_string()
+}
+
+/// An address on this computer or the local network (loopback, private, link-local, CGNAT, ULA…).
+fn ip_local(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(ip) => {
+            ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified() || ip.is_broadcast() || ip.octets()[0] == 100 && (64..128).contains(&ip.octets()[1])
+        }
+        std::net::IpAddr::V6(ip) => {
+            let s = ip.segments()[0];
+            ip.is_loopback() || ip.is_unspecified() || (s & 0xfe00) == 0xfc00 || (s & 0xffc0) == 0xfe80
+                || ip.to_ipv4_mapped().is_some_and(|v4| ip_local(std::net::IpAddr::V4(v4)))
+        }
+    }
+}
+
+/// Whether a host name resolves to a local address (e.g. 127.0.0.1.nip.io). Blocking DNS lookup;
+/// a name that doesn't resolve isn't refused here (the page just won't load).
+fn resolves_local(url: &str) -> bool {
+    use std::net::ToSocketAddrs;
+    let host = url_host(url);
+    (host.as_str(), 80).to_socket_addrs().is_ok_and(|mut a| a.any(|a| ip_local(a.ip())))
+}
+
+/// Whether a URL points at this computer or the local network (by name or by IP address).
+fn local_address(url: &str) -> bool {
+    let host = url_host(url);
+    let host = host.as_str();
+    if host.is_empty() || !host.contains('.') && host.parse::<std::net::IpAddr>().is_err() {
+        return true; // "localhost", "router", bare machine names
+    }
+    if [".localhost", ".local", ".internal", ".lan", ".home", ".home.arpa", ".corp"].iter().any(|s| host.ends_with(s)) {
+        return true;
+    }
+    match host.parse::<std::net::IpAddr>() {
+        Ok(ip) => ip_local(ip),
+        // Numeric forms browsers still accept (e.g. 2130706433, 0x7f.1) are refused too.
+        Err(_) => host.split('.').all(|l| {
+            !l.is_empty() && (l.bytes().all(|b| b.is_ascii_digit()) || l.strip_prefix("0x").is_some_and(|h| h.bytes().all(|b| b.is_ascii_hexdigit())))
+        }),
+    }
 }
 
 fn describe(name: &str, a: &Value) -> String {
@@ -479,9 +562,8 @@ impl App {
             return;
         }
         self.agent.loaded = true;
-        self.agent.key = load_key(&self.data_dir);
-        let m = std::fs::read_to_string(self.data_dir.join("claude.model")).unwrap_or_default();
-        self.agent.model = if model_ok(m.trim()) { m.trim().to_string() } else { MODELS[0].0.to_string() };
+        let m = std::fs::read_to_string(self.data_dir.join("ai.model")).unwrap_or_default();
+        self.agent.model = if model_ok(m.trim()) { m.trim().to_string() } else { crate::localai::DEFAULT_MODEL.to_string() };
     }
 
     /// The chat's buttons and box.
@@ -501,43 +583,111 @@ impl App {
                 self.agent.log.clear();
                 self.agent.steer.clear();
             }
-            "aikey" => {
-                let k = arg.as_str().unwrap_or("").trim().to_string();
-                if k.is_empty() {
-                    forget_key(&self.data_dir);
-                    self.agent.key = None;
-                    self.agent_note("note", "API key removed from ULTRA");
-                } else {
-                    match save_key(&self.data_dir, &k) {
-                        Ok(()) => {
-                            self.agent.key = Some(k);
-                            self.agent_note("note", "API key saved (encrypted on this computer, only ever sent to api.anthropic.com)");
-                        }
-                        Err(e) => self.agent_note("error", &e),
-                    }
-                }
-            }
             "aimodel" => {
                 if let Some(m) = arg.as_str().filter(|m| model_ok(m)) {
                     self.agent.model = m.to_string();
-                    let _ = std::fs::write(self.data_dir.join("claude.model"), m);
+                    let _ = std::fs::write(self.data_dir.join("ai.model"), m);
                 }
             }
+            // The chat opened: wake the engine (if it's set up) and see which models it has.
+            "aistate" => {
+                if crate::localai::installed(&self.data_dir) && !self.agent.setting_up {
+                    self.agent_setup(false);
+                }
+            }
+            // The setup button: download the engine and the model (once), then start.
+            "aisetup" => self.agent_setup(true),
             _ => {}
         }
         self.agent_ui();
     }
 
-    /// Send the chat's state to the UI (the key itself never goes there).
+    /// Start the engine, and with `download` fetch whatever is missing first. Progress and the
+    /// result come back as `UserEvent::AiSetup`.
+    fn agent_setup(&mut self, download: bool) {
+        if self.agent.setting_up {
+            return;
+        }
+        self.agent.setting_up = true;
+        if download {
+            self.agent.setup = Some(json!({ "step": "starting", "done": 0, "total": 0 }));
+        }
+        let (data, engine, proxy) = (self.data_dir.clone(), self.agent.engine.clone(), self.proxy.clone());
+        let model = self.agent.model.clone();
+        std::thread::spawn(move || {
+            let p2 = proxy.clone();
+            let progress = move |step: &str, done: u64, total: u64| {
+                let _ = p2.send_event(UserEvent::AiSetup(json!({ "step": step, "done": done, "total": total })));
+            };
+            let run = || -> Result<Vec<String>, String> {
+                if !crate::localai::installed(&data) {
+                    if !download {
+                        return Ok(Vec::new());
+                    }
+                    crate::localai::install(&data, &progress)?;
+                }
+                progress("starting the AI engine", 0, 0);
+                ensure_engine(&data, &engine)?;
+                let mut models = ollama_models();
+                if download && !models.iter().any(|m| *m == model || *m == format!("{model}:latest")) {
+                    crate::localai::pull(&model, &progress)?;
+                    models = ollama_models();
+                }
+                Ok(models)
+            };
+            let out = match run() {
+                Ok(models) => json!({ "done": true, "models": models }),
+                Err(e) => json!({ "error": e }),
+            };
+            let _ = proxy.send_event(UserEvent::AiSetup(out));
+        });
+    }
+
+    /// Setup progress, or the engine came up.
+    pub(super) fn agent_setup_event(&mut self, v: Value) {
+        if v["done"] == true || v.get("error").is_some() {
+            self.agent.setting_up = false;
+            if let Some(ms) = v["models"].as_array() {
+                self.agent.local = ms.iter().filter_map(|m| m.as_str().map(String::from)).collect();
+                self.agent.ready = true;
+                self.agent.setup = None;
+                // The saved model is gone: use one that's there.
+                if !self.agent_has_model() {
+                    if let Some(m) = self.agent.local.first() {
+                        self.agent.model = m.clone();
+                    }
+                }
+            } else {
+                self.agent.setup = Some(v);
+            }
+        } else {
+            self.agent.setup = Some(v);
+        }
+        self.agent_ui();
+    }
+
+    fn agent_has_model(&self) -> bool {
+        let m = &self.agent.model;
+        self.agent.local.iter().any(|l| l == m || *l == format!("{m}:latest"))
+    }
+
+    /// Send the chat's state to the UI.
     pub(super) fn agent_ui(&self) {
         let a = &self.agent;
+        let installed = crate::localai::installed(&self.data_dir);
         let st = json!({
             "busy": a.busy,
             "log": a.log,
-            "key": a.key.is_some(),
-            "hint": a.key.as_deref().map(key_hint),
+            // Ready to chat: the engine is up and the model is there.
+            "key": a.ready && self.agent_has_model(),
+            "installed": installed,
+            "setup": a.setup,
+            "settingUp": a.setting_up,
+            "engineGB": crate::localai::engine_gb(),
+            "modelGB": crate::localai::MODEL_GB,
+            "sub": if a.ready && self.agent_has_model() { "free · runs on this PC" } else if a.setting_up { "setting up…" } else { "not set up yet" },
             "model": a.model,
-            "models": MODELS.iter().map(|(id, n)| json!([id, n])).collect::<Vec<_>>(),
+            "models": self.agent_models(),
             "steps": a.steps,
             "private": self.ws == PRIVATE_WS,
         });
@@ -567,10 +717,10 @@ impl App {
             return;
         }
         if self.ws == PRIVATE_WS {
-            return self.agent_note("error", "Claude doesn't work in the private workspace");
+            return self.agent_note("error", "the AI doesn't work in the private workspace");
         }
-        if self.agent.key.is_none() {
-            return self.agent_note("error", "add your Anthropic API key first");
+        if !self.agent_has_model() {
+            return self.agent_note("error", "set up the free AI first (the button above)");
         }
         self.agent_note("you", text);
         if self.agent.busy {
@@ -588,15 +738,26 @@ impl App {
     }
 
     fn agent_request(&mut self) {
-        let Some(key) = self.agent.key.clone() else { return self.agent_finish() };
+        let proxy = self.proxy.clone();
+        let (data, engine, model) = (self.data_dir.clone(), self.agent.engine.clone(), self.agent.model.clone());
+        // Local models have a smaller context: only the newest page read stays whole.
+        let msgs = trimmed(&self.agent.messages, 1);
         self.agent.busy = true;
         self.agent.seq += 1;
         let seq = self.agent.seq;
-        let body = body(&self.agent.model, &trimmed(&self.agent.messages));
-        let proxy = self.proxy.clone();
         std::thread::spawn(move || {
-            let _ = proxy.send_event(UserEvent::Claude(seq, call(&key, &body)));
+            let r = ensure_engine(&data, &engine).and_then(|_| ollama_call(&model, &msgs));
+            let _ = proxy.send_event(UserEvent::AiReply(seq, r));
         });
+    }
+
+    /// The model menu: the models the engine has.
+    fn agent_models(&self) -> Vec<Value> {
+        let mut local = self.agent.local.clone();
+        if !self.agent_has_model() {
+            local.push(self.agent.model.clone());
+        }
+        local.iter().map(|n| json!([n, n])).collect()
     }
 
     /// Stop the run; any tool calls left unanswered get a "stopped" result so the chat can go on.
@@ -633,7 +794,7 @@ impl App {
         }
     }
 
-    /// Claude answered.
+    /// The model answered.
     pub(super) fn agent_reply(&mut self, seq: u64, r: Result<Value, String>) {
         if seq != self.agent.seq || !self.agent.busy {
             return;
@@ -647,7 +808,7 @@ impl App {
                 let content = v["content"].as_array().cloned().unwrap_or_default();
                 for b in &content {
                     if let Some(t) = b["text"].as_str().filter(|t| b["type"] == "text" && !t.trim().is_empty()) {
-                        self.agent_note("claude", t.trim());
+                        self.agent_note("ai", t.trim());
                     }
                 }
                 if !content.is_empty() {
@@ -661,12 +822,12 @@ impl App {
                     }
                     "pause_turn" => self.agent_request(),
                     "max_tokens" => {
-                        self.agent_note("note", "(Claude's answer was cut off)");
+                        self.agent_note("note", "(the answer was cut off)");
                         self.agent_finish();
                     }
                     "refusal" => {
                         let why = v["stop_details"]["explanation"].as_str().unwrap_or("");
-                        self.agent_note("error", &format!("Claude declined to continue this. {why}"));
+                        self.agent_note("error", &format!("the model declined to continue this. {why}"));
                         // Leave the declined turn out so the chat can carry on.
                         if self.agent.messages.last().is_some_and(|m| m["role"] == "assistant") {
                             self.agent.messages.pop();
@@ -724,7 +885,7 @@ impl App {
         self.agent_ui();
     }
 
-    /// The tabs Claude may use, one line each.
+    /// The tabs the AI may use, one line each.
     fn agent_tabs_text(&self) -> String {
         let mut s = String::new();
         for t in self.tabs.iter().filter(|t| t.ws == self.agent.ws && Some(t.id) != self.glance) {
@@ -760,7 +921,7 @@ impl App {
         Ok(i)
     }
 
-    /// A tab with a web page Claude may read and work, awake.
+    /// A tab with a web page the AI may read and work, awake.
     fn agent_page(&mut self, n: &Value) -> Result<usize, String> {
         let i = self.agent_tab(n)?;
         let url = &self.tabs[i].url;
@@ -768,7 +929,12 @@ impl App {
             return Err("that tab is empty (ULTRA's home screen); use go_to to load a page in it".into());
         }
         if pages::is_page(url) || url.starts_with("ultra:") {
-            return Err("that's one of ULTRA's own pages, which Claude can't use".into());
+            return Err("that's one of ULTRA's own pages, which the AI can't use".into());
+        }
+        // However it got there (a link, a redirect), the AI doesn't read or work pages on this
+        // computer or the local network.
+        if local_address(url) && crate::localai::test_port().is_none() {
+            return Err("refused: that tab is on an address on this computer or the local network, which the AI doesn't use".into());
         }
         self.agent_wake(i);
         Ok(i)
@@ -801,11 +967,15 @@ impl App {
 
     fn agent_url(&self, input: &str) -> Result<String, String> {
         let u = resolve(input.trim(), &self.cfg.search);
-        if u.starts_with("https://") || u.starts_with("http://") {
-            Ok(u)
-        } else {
-            Err("Claude can only open web addresses (http or https) and searches".into())
+        if !(u.starts_with("https://") || u.starts_with("http://")) {
+            return Err("the AI can only open web addresses (http or https) and searches".into());
         }
+        // A page could tell the model to open the router, the AI engine or other things on this
+        // computer or network: the AI only goes to the public web (the person can open those).
+        if (local_address(&u) || resolves_local(&u)) && crate::localai::test_port().is_none() {
+            return Err("refused: the AI doesn't open addresses on this computer or the local network; ask the person to open it".into());
+        }
+        Ok(u)
     }
 
     fn agent_settle(&mut self, id: &str, tab: Option<u64>, out: String, min: Duration) {
@@ -814,14 +984,14 @@ impl App {
         self.agent.due = Some(now + min);
     }
 
-    /// Run a script in a tab's page; its answer comes back as `UserEvent::ClaudeTool`.
+    /// Run a script in a tab's page; its answer comes back as `UserEvent::AiTool`.
     fn agent_js(&mut self, i: usize, id: &str, js: &str, then: Then) -> Result<Option<String>, String> {
         let Some(v) = &self.tabs[i].view else { return Err("that tab has no page running".into()) };
         self.agent.seq += 1;
         let (seq, proxy) = (self.agent.seq, self.proxy.clone());
         let js = format!("{};\n{js}", page_js());
         v.evaluate_script_with_callback(&js, move |r| {
-            let _ = proxy.send_event(UserEvent::ClaudeTool(seq, r));
+            let _ = proxy.send_event(UserEvent::AiTool(seq, r));
         })
         .map_err(|e| e.to_string())?;
         self.agent.wait = Some(Wait::Js { id: id.into(), then });
@@ -845,7 +1015,7 @@ impl App {
                         Ok(_) => msg,
                         Err(e) => format!("error: {e}"),
                     };
-                    let _ = proxy.send_event(UserEvent::ClaudeTool(seq, json!(out).to_string()));
+                    let _ = proxy.send_event(UserEvent::AiTool(seq, json!(out).to_string()));
                 }
             });
         }
@@ -874,7 +1044,7 @@ impl App {
     /// Run one tool: `Ok(Some(result))` now, `Ok(None)` when a page will answer later.
     fn agent_tool(&mut self, id: &str, name: &str, a: &Value) -> Result<Option<String>, String> {
         if self.agent.ws == PRIVATE_WS {
-            return Err("Claude can't use the private workspace".into());
+            return Err("the AI can't use the private workspace".into());
         }
         let el = a["element"].as_u64().unwrap_or(0);
         match name {
@@ -1090,20 +1260,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn responses_and_keys() {
+    fn responses_and_models() {
         let raw = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n7\r\n{\"a\":1}\r\n0\r\n\r\n";
         let (s, v) = parse_response(raw).unwrap();
         assert_eq!((s, v["a"].as_i64()), (200, Some(1)));
-        let raw = b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 40\r\n\r\n{\"error\":{\"message\":\"invalid x-api-key\"}}";
-        assert_eq!(parse_response(raw).unwrap().0, 401);
-        assert!(key_ok("sk-ant-api03-abcdefghijklmnop"));
-        assert!(!key_ok("sk-ant- has spaces in it ok"));
-        assert!(!key_ok("hello"));
-        assert_eq!(key_hint("sk-ant-api03-abcdWXYZ"), "WXYZ");
+        assert!(model_ok("qwen3:8b") && !model_ok("bad model") && !model_ok(""));
+        for u in ["http://localhost:11439/api", "http://127.0.0.1/", "http://192.168.1.1/admin", "http://10.0.0.5", "http://[::1]:80/",
+            "http://router/", "http://nas.local/", "http://2130706433/", "http://0x7f.0x0.0x0.0x1/", "http://169.254.169.254/latest", "http://user@172.16.0.1/"] {
+            assert!(local_address(u), "{u}");
+        }
+        for u in ["https://example.com/", "https://ace.ad/", "https://www.google.com/search?q=a", "http://8.8.8.8/", "https://deadbeef.cafe:8443/x"] {
+            assert!(!local_address(u), "{u}");
+        }
         assert_eq!(unwrap_js("\"hi\""), "hi");
         assert!(tools().as_array().unwrap().iter().all(|t| t["input_schema"]["additionalProperties"] == json!(false)));
-        let b = body("claude-haiku-5-5", &[]);
-        assert!(b.get("fallbacks").is_none());
-        assert_eq!(body("claude-opus-5-5", &[])["fallbacks"], json!("default"));
+        let r = from_ollama(&json!({ "message": { "content": "<think>x</think>hi", "tool_calls": [{ "function": { "name": "list_tabs", "arguments": "{}" } }] } }));
+        assert_eq!((r["stop_reason"].as_str(), r["content"][0]["text"].as_str()), (Some("tool_use"), Some("hi")));
     }
 }
