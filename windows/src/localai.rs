@@ -134,7 +134,10 @@ pub fn start(data: &Path) -> Option<Child> {
     c.arg("serve")
         .env("OLLAMA_HOST", format!("127.0.0.1:{PORT}"))
         .env("OLLAMA_MODELS", dir(data).join("models"))
-        .env("OLLAMA_KEEP_ALIVE", "10m")
+        .env("OLLAMA_KEEP_ALIVE", "30m")
+        // Faster, and a smaller memory for the conversation, so it all fits on the graphics card.
+        .env("OLLAMA_FLASH_ATTENTION", "1")
+        .env("OLLAMA_KV_CACHE_TYPE", "q8_0")
         .current_dir(dir(data));
     let child = hidden(&mut c).spawn().ok()?;
     #[cfg(windows)]

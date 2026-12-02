@@ -4,7 +4,8 @@
 //! the system prompt, the script that reads and works pages, and the loop (an `impl App` block,
 //! since it needs the webviews).
 
-use super::{inset, pages, resolve, App, UserEvent, HOME, PRIVATE_WS};
+use super::layout::Node;
+use super::{inset, pages, resolve, App, UserEvent, GAP, HOME, MIN_H, MIN_W, PRIVATE_WS};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::io::{Read, Write};
@@ -14,7 +15,11 @@ use std::time::{Duration, Instant};
 /// Tool calls one request may lead to before the AI stops and checks in.
 pub const MAX_STEPS: usize = 80;
 /// How much of a page's text one read hands to the model.
-const PAGE_TEXT: usize = 12_000;
+const PAGE_TEXT: usize = 4_000;
+/// How many elements one read lists (the ones on screen first).
+const PAGE_ELEMENTS: usize = 120;
+/// The model's context: small enough that the model and its memory fit on the graphics card.
+const CTX: u32 = 8192;
 
 pub fn model_ok(m: &str) -> bool {
     !m.is_empty() && m.len() < 120 && m.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.:/".contains(&b))
@@ -53,6 +58,12 @@ pub fn ollama_models() -> Vec<String> {
             .collect(),
         _ => Vec::new(),
     }
+}
+
+/// Load the model into memory ahead of the first message, so that one doesn't wait for it.
+pub fn ollama_warm(model: &str) {
+    let body = json!({ "model": model, "messages": [], "keep_alive": "30m", "options": { "num_ctx": CTX } }).to_string();
+    let _ = local_http("POST", "/api/chat", body.as_bytes(), Duration::from_secs(120));
 }
 
 /// One turn with a local model: the chat (kept in the Messages API's shape) is converted to
@@ -109,7 +120,8 @@ fn ollama_body(model: &str, messages: &[Value]) -> Value {
         .flatten()
         .map(|t| json!({ "type": "function", "function": { "name": t["name"], "description": t["description"], "parameters": t["input_schema"] } }))
         .collect();
-    json!({ "model": model, "messages": out, "tools": tools, "stream": false, "options": { "num_ctx": 16384 } })
+    // No thinking: it made every step several times slower and didn't make the browsing better.
+    json!({ "model": model, "messages": out, "tools": tools, "stream": false, "think": false, "keep_alive": "30m", "options": { "num_ctx": CTX } })
 }
 
 fn from_ollama(v: &Value) -> Value {
@@ -149,11 +161,20 @@ fn from_ollama(v: &Value) -> Value {
 pub const SYSTEM: &str = "You are ULTRA's AI assistant, working inside ULTRA, a tiling web browser, for the person using it. \
 You can see and use the tabs in their current workspace with the tools: list the tabs, open new ones, \
 go to an address or search, read a page (its text and a numbered list of the things you can click or type into), \
-click, type, press keys, scroll and go back. The person can watch you work in their panes.\n\n\
+click, type, press keys, scroll and go back, and arrange tabs side by side on screen. The person can watch you \
+work in their panes.\n\n\
 How to work:\n\
-- Start with list_tabs when you need to know what's open. Use read_page before you click or type, and again after \
-anything that changes the page: element numbers only mean something for the page you last read.\n\
-- To look something up, open a tab (or use go_to) with a search, read the results, and open what's useful.\n\
+- Be quick: every step takes time. When you know a site's address, open it directly instead of searching for it \
+(Google Docs: https://docs.google.com/document/create makes a new document; Gmail: https://mail.google.com; \
+YouTube: https://www.youtube.com; Wikipedia: https://en.wikipedia.org/wiki/Topic). To look something up, open a \
+search for it and read the results.\n\
+- Use read_page before you click or type, and again after anything that changes the page: element numbers only \
+mean something for the page you last read.\n\
+- Each pane shows one tab. show_tab swaps a tab into the focused pane (the one there before goes off screen). To \
+have several tabs visible at once, use arrange_tabs.\n\
+- Tab numbers are your own labels: the person doesn't see them, so in the chat describe tabs by their title or \
+site, not their number.\n\
+- Only say something happened when a tool's result says so. If you're not sure what's on screen, call list_tabs.\n\
 - Keep going until the task is done, then say briefly what you did and found. Ask the person when something is \
 ambiguous instead of guessing.\n\
 - Write plainly and briefly; the chat is narrow and the person may be watching the panes, not the chat.\n\n\
@@ -185,7 +206,11 @@ pub fn tools() -> Value {
             json!({ "url": { "type": "string", "description": "an address, or words to search for" } }), &["url"]),
         tool("go_to", "Load an address or search terms in an existing tab and wait for it to load.",
             json!({ "tab": tab, "url": { "type": "string", "description": "an address, or words to search for" } }), &["tab", "url"]),
-        tool("show_tab", "Bring a tab on screen in the focused pane, so the person can see it.", json!({ "tab": tab }), &["tab"]),
+        tool("show_tab", "Show one tab in the focused pane, in place of the tab there now (which goes off screen). To show several tabs at once use arrange_tabs.", json!({ "tab": tab }), &["tab"]),
+        tool("arrange_tabs", "Put tabs on screen together, each in its own pane, replacing the current layout (tabs left out stay open in the tab bar). \
+Layouts: columns (side by side), rows (stacked), grid (2 by 2 for four tabs, and so on), main (the first tab big on the left, the rest stacked on the right).",
+            json!({ "tabs": { "type": "array", "items": { "type": "integer" }, "description": "tab numbers from list_tabs, in order (left to right, top to bottom)" },
+                     "layout": { "type": "string", "enum": ["columns", "rows", "grid", "main"] } }), &["tabs", "layout"]),
         tool("read_page", "Read a tab: its title, address, how far it is scrolled, its visible text, and a numbered list of the elements on it you can click or type into.",
             json!({ "tab": tab }), &["tab"]),
         tool("click", "Click an element from the tab's last read_page, then wait for anything it loads.",
@@ -244,24 +269,28 @@ const secret = (el) => { const t = (el.type || '').toLowerCase(), ac = (el.autoc
   return t === 'password' || ac.startsWith('cc-') || ac.includes('one-time-code') || /card.?num|cc.?num|cvv|cvc|security.?code/.test(nm); };
 const label = (el) => {
   const id = el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]');
-  return clip(el.getAttribute('aria-label') || (id && id.innerText) || el.innerText || el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('alt') || (el.querySelector && el.querySelector('img[alt]') && el.querySelector('img[alt]').alt) || el.name || '', 90);
+  return clip(el.getAttribute('aria-label') || (id && id.innerText) || el.innerText || el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('alt') || (el.querySelector && el.querySelector('img[alt]') && el.querySelector('img[alt]').alt) || el.name || '', 70);
 };
 const find = (n) => document.querySelector('[data-ultra-ai="' + (n | 0) + '"]');
 const center = (el) => { const r = el.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true, view: window }; };
 window.__ultraAI = {
   read() {
     document.querySelectorAll('[data-ultra-ai]').forEach((e) => e.removeAttribute('data-ultra-ai'));
+    const all = [];
+    for (const el of document.querySelectorAll(SEL)) { if (all.length >= 3000) break; if (shown(el) && !el.disabled) all.push(el); }
+    // The ones on screen first, then the rest, up to the limit; listed in page order.
+    const seen = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+    const keep = new Set(all.filter(seen).concat(all.filter((e) => !seen(e))).slice(0, __ELEMENTS__));
     const out = []; let n = 0;
-    for (const el of document.querySelectorAll(SEL)) {
-      if (n >= 400) break;
-      if (!shown(el) || el.disabled) continue;
+    for (const el of all) {
+      if (!keep.has(el)) continue;
       const tag = el.tagName.toLowerCase();
       let kind = el.getAttribute('role') || tag;
       if (tag === 'input') kind = 'input(' + (el.type || 'text') + ')';
       else if (el.isContentEditable && tag !== 'input') kind = 'editable';
       el.setAttribute('data-ultra-ai', ++n);
       let line = '[' + n + '] ' + kind + ' "' + label(el) + '"';
-      if (tag === 'a' && el.href) line += ' -> ' + clip(el.href, 120);
+      if (tag === 'a' && el.href) line += ' -> ' + clip(el.href, 80);
       if (tag === 'input' || tag === 'textarea') {
         if (secret(el)) line += ' (secret: never type here)';
         else if (el.type === 'checkbox' || el.type === 'radio') line += el.checked ? ' [checked]' : ' [not checked]';
@@ -274,7 +303,7 @@ window.__ultraAI = {
     const at = h > innerHeight ? Math.round(100 * scrollY / Math.max(1, h - innerHeight)) + '% down' : 'whole page fits';
     const text = clip((document.body && document.body.innerText) || '', __LIMIT__);
     return 'Title: ' + document.title + '\nAddress: ' + location.href + '\nScrolled: ' + at + '\n\nText:\n' + text +
-      '\n\nElements (' + n + '):\n' + (out.join('\n') || '(none)');
+      '\n\nElements (' + n + (all.length > n ? ', and ' + (all.length - n) + ' more off screen: scroll to reach them' : '') + '):\n' + (out.join('\n') || '(none)');
   },
   // Where to click element n (after scrolling it into view), for a real mouse click.
   at(n) {
@@ -354,7 +383,7 @@ window.__ultraAI = {
 
 /// The page script with the text limit filled in.
 pub fn page_js() -> String {
-    PAGE_JS.replace("__LIMIT__", &PAGE_TEXT.to_string())
+    PAGE_JS.replace("__LIMIT__", &PAGE_TEXT.to_string()).replace("__ELEMENTS__", &PAGE_ELEMENTS.to_string())
 }
 
 /// What a webview's script callback handed back: the string inside the JSON, if it is one.
@@ -455,6 +484,35 @@ fn ensure_engine(data: &std::path::Path, engine: &std::sync::Mutex<Option<std::p
     }
 }
 
+/// Panes of equal size, side by side (`v`) or stacked.
+fn even(mut nodes: Vec<Node>, v: bool) -> Node {
+    if nodes.len() == 1 {
+        return nodes.pop().unwrap_or(Node::Leaf(0));
+    }
+    let n = nodes.len();
+    let b = nodes.split_off(n / 2);
+    Node::Split { v, r: (n / 2) as f64 / n as f64, a: Box::new(even(nodes, v)), b: Box::new(even(b, v)) }
+}
+
+/// The layout arrange_tabs builds (`ids` is never empty).
+pub fn arrangement(ids: &[u64], layout: &str) -> Node {
+    let leaves = |ids: &[u64]| ids.iter().map(|&id| Node::Leaf(id)).collect::<Vec<_>>();
+    match layout {
+        "columns" => even(leaves(ids), true),
+        "rows" => even(leaves(ids), false),
+        "main" if ids.len() > 1 => Node::Split {
+            v: true,
+            r: 0.6,
+            a: Box::new(Node::Leaf(ids[0])),
+            b: Box::new(even(leaves(&ids[1..]), false)),
+        },
+        _ => {
+            let cols = (ids.len() as f64).sqrt().ceil().max(1.0) as usize;
+            even(ids.chunks(cols).map(|row| even(leaves(row), true)).collect(), false)
+        }
+    }
+}
+
 fn clip(s: &str, n: usize) -> String {
     let s = s.split_whitespace().collect::<Vec<_>>().join(" ");
     if s.chars().count() > n {
@@ -543,6 +601,7 @@ fn describe(name: &str, a: &Value) -> String {
         "open_tab" => format!("opening {}", clip(a["url"].as_str().unwrap_or(""), 80)),
         "go_to" => format!("going to {}{tab}", clip(a["url"].as_str().unwrap_or(""), 80)),
         "show_tab" => format!("showing tab {}", a["tab"]),
+        "arrange_tabs" => format!("arranging tabs {} on screen ({})", a["tabs"], a["layout"].as_str().unwrap_or("grid")),
         "read_page" => format!("reading tab {}", a["tab"]),
         "click" => format!("clicking [{el}]{tab}"),
         "type_text" => format!("typing “{}” into [{el}]{tab}", clip(a["text"].as_str().unwrap_or(""), 60)),
@@ -628,9 +687,15 @@ impl App {
                 progress("starting the AI engine", 0, 0);
                 ensure_engine(&data, &engine)?;
                 let mut models = ollama_models();
-                if download && !models.iter().any(|m| *m == model || *m == format!("{model}:latest")) {
+                let has = |ms: &[String]| ms.iter().any(|m| *m == model || *m == format!("{model}:latest"));
+                if download && !has(&models) {
                     crate::localai::pull(&model, &progress)?;
                     models = ollama_models();
+                }
+                if has(&models) {
+                    // On its own thread: the chat is ready while the model loads.
+                    let m = model.clone();
+                    std::thread::spawn(move || ollama_warm(&m));
                 }
                 Ok(models)
             };
@@ -886,13 +951,34 @@ impl App {
 
     /// The tabs the AI may use, one line each.
     fn agent_tabs_text(&self) -> String {
+        // What's in the panes of the AI's workspace: the screen, or the layout kept for when the
+        // person comes back to it.
+        let here = self.agent.ws == self.ws;
+        let (panes, focus): (Vec<u64>, u64) = if here {
+            (self.panes().iter().map(|(id, _)| *id).collect(), self.focus)
+        } else {
+            match &self.stash[self.agent.ws] {
+                Some((root, f)) => {
+                    let mut v = Vec::new();
+                    root.leaves(&mut v);
+                    (v, *f)
+                }
+                None => (Vec::new(), 0),
+            }
+        };
         let mut s = String::new();
+        if !here {
+            s += "(The person has gone to another workspace, so this one isn't on their screen now. \
+Keep working here; \"in a pane\" means it will be on screen when they come back.)\n";
+        }
+        s += &format!("{} pane{} in the layout.\n", panes.len(), if panes.len() == 1 { "" } else { "s" });
+        let (on, on_focused) = if here { ("on screen", "on screen, focused") } else { ("in a pane", "in a pane, focused") };
         for t in self.tabs.iter().filter(|t| t.ws == self.agent.ws && Some(t.id) != self.glance) {
-            let shown = self.shown.iter().any(|(x, _)| *x == t.id);
-            let place = if t.id == self.focus && shown {
-                "on screen, focused"
+            let shown = panes.contains(&t.id);
+            let place = if t.id == focus && shown {
+                on_focused
             } else if shown {
-                "on screen"
+                on
             } else {
                 "in the tab bar, not on screen"
             };
@@ -905,10 +991,95 @@ impl App {
             };
             s += &format!("[{}] {} — {url} ({place}{})\n", t.id, clip(&t.title, 100), if t.loading { ", loading" } else { "" });
         }
-        if s.is_empty() {
-            s = "(no tabs open)\n".into();
-        }
         s
+    }
+
+    /// Show a tab in the focused pane of the AI's workspace: on screen, or, when the person has
+    /// gone to another workspace, in that workspace's layout for when they come back.
+    fn agent_show(&mut self, i: usize) {
+        if self.tabs[i].ws == self.ws {
+            self.activate(i);
+            return;
+        }
+        let tid = self.tabs[i].id;
+        match &mut self.stash[self.agent.ws] {
+            Some((root, f)) => {
+                if !root.contains(tid) && !root.replace(*f, tid) {
+                    *root = Node::Leaf(tid);
+                }
+                *f = tid;
+            }
+            slot @ None => *slot = Some((Node::Leaf(tid), tid)),
+        }
+        self.agent_wake(i);
+        self.sync();
+    }
+
+    /// arrange_tabs: a new layout for the AI's workspace.
+    fn agent_arrange(&mut self, a: &Value) -> Result<String, String> {
+        let mut ids = Vec::new();
+        for n in a["tabs"].as_array().into_iter().flatten() {
+            let i = self.agent_tab(n)?;
+            let id = self.tabs[i].id;
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+        if ids.is_empty() {
+            return Err("give the tabs to arrange (numbers from list_tabs)".into());
+        }
+        let layout = match a["layout"].as_str().unwrap_or("grid") {
+            l @ ("columns" | "rows" | "grid" | "main") => l,
+            _ => "grid",
+        };
+        let tree = arrangement(&ids, layout);
+        let mut rects = Vec::new();
+        tree.rects(self.area(), GAP, &mut rects);
+        if rects.iter().any(|(_, r)| r.w < MIN_W || r.h < MIN_H) {
+            return Err(format!(
+                "{} tabs don't fit on this screen in {layout}: the panes would be too small. Try another layout or fewer tabs.",
+                ids.len()
+            ));
+        }
+        // Say what's really in each pane, so a wrong tab number shows.
+        let list = ids
+            .iter()
+            .filter_map(|&id| self.idx(id))
+            .map(|i| {
+                let t = &self.tabs[i];
+                let what = if t.url == HOME { "an empty tab".to_string() } else { clip(&t.title, 60) };
+                format!("tab {} ({what})", t.id)
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        if self.agent.ws == self.ws {
+            self.drop_glance(None);
+            #[cfg(windows)]
+            if self.page_full.is_some() {
+                self.end_page_full();
+            }
+            self.zoom = None;
+            let focus = if ids.contains(&self.focus) { self.focus } else { ids[0] };
+            self.root = tree;
+            self.set_focus(focus);
+            self.apply_layout(true);
+            Ok(format!("done: on screen together now ({layout}, in order): {list}. Other tabs are in the tab bar."))
+        } else {
+            let focus = match &self.stash[self.agent.ws] {
+                Some((_, f)) if ids.contains(f) => *f,
+                _ => ids[0],
+            };
+            self.stash[self.agent.ws] = Some((tree, focus));
+            for &id in &ids {
+                if let Some(i) = self.idx(id) {
+                    self.agent_wake(i);
+                }
+            }
+            self.sync();
+            Ok(format!(
+                "done: this workspace's layout now ({layout}, in order): {list}. The person is in another workspace, so they'll see it when they come back."
+            ))
+        }
     }
 
     fn agent_tab(&self, n: &Value) -> Result<usize, String> {
@@ -985,6 +1156,13 @@ impl App {
         self.agent.due = Some(now + min);
     }
 
+    /// Real input only reaches a page that's on screen: tabs elsewhere (another workspace, or
+    /// just in the tab bar) are worked through the page script instead.
+    #[cfg(windows)]
+    fn agent_on_screen(&self, i: usize) -> bool {
+        self.tabs[i].ws == self.ws && self.shown.iter().any(|(x, _)| *x == self.tabs[i].id)
+    }
+
     /// Run a script in a tab's page; its answer comes back as `UserEvent::AiTool`.
     fn agent_js(&mut self, i: usize, id: &str, js: &str, then: Then) -> Result<Option<String>, String> {
         let Some(v) = &self.tabs[i].view else { return Err("that tab has no page running".into()) };
@@ -1052,21 +1230,28 @@ impl App {
             "list_tabs" => Ok(Some(self.agent_tabs_text())),
             "open_tab" => {
                 let url = self.agent_url(a["url"].as_str().unwrap_or(""))?;
-                let tid = if self.agent.ws == self.ws {
-                    let at = self.cur() + 1;
-                    let tid = self.push_tab(at, url, String::new());
-                    if let Some(i) = self.idx(tid) {
-                        self.activate(i);
+                let here = self.agent.ws == self.ws;
+                // An empty tab in the focused pane is used instead of leaving it lying around.
+                let focus = if here { Some(self.focus) } else { self.stash[self.agent.ws].as_ref().map(|(_, f)| *f) };
+                let blank = focus
+                    .and_then(|f| self.idx(f))
+                    .filter(|&i| self.tabs[i].url == HOME && self.tabs[i].ws == self.agent.ws && Some(self.tabs[i].id) != self.glance);
+                let tid = match blank {
+                    Some(i) => {
+                        self.tabs[i].url = url.clone();
+                        match &self.tabs[i].view {
+                            Some(v) => {
+                                let _ = v.load_url(&url);
+                            }
+                            None => self.agent_wake(i),
+                        }
+                        self.tabs[i].id
                     }
-                    tid
-                } else {
-                    let tid = self.push_tab(self.tabs.len(), url, String::new());
-                    let i = self.idx(tid).ok_or("couldn't open the tab")?;
-                    self.tabs[i].ws = self.agent.ws;
-                    self.agent_wake(i);
-                    self.sync();
-                    tid
+                    None => self.push_tab(if here { self.cur() + 1 } else { self.tabs.len() }, url, String::new()),
                 };
+                let i = self.idx(tid).ok_or("couldn't open the tab")?;
+                self.tabs[i].ws = self.agent.ws;
+                self.agent_show(i);
                 if let Some(i) = self.idx(tid) {
                     self.tabs[i].loading = true;
                 }
@@ -1092,12 +1277,15 @@ impl App {
             }
             "show_tab" => {
                 let i = self.agent_tab(&a["tab"])?;
-                if self.tabs[i].ws != self.ws {
-                    return Err("the person has switched to another workspace, so it can't be shown now".into());
-                }
-                self.activate(i);
-                Ok(Some(format!("tab {} is on screen in the focused pane", self.tabs[i].id)))
+                let tid = self.tabs[i].id;
+                self.agent_show(i);
+                Ok(Some(if self.agent.ws == self.ws {
+                    format!("tab {tid} is now in the focused pane, in place of the tab that was there")
+                } else {
+                    format!("tab {tid} is now in the focused pane of this workspace's layout (the person will see it when they come back)")
+                }))
             }
+            "arrange_tabs" => self.agent_arrange(a).map(Some),
             "read_page" => {
                 let i = self.agent_page(&a["tab"])?;
                 self.agent_js(i, id, "window.__ultraAI.read()", Then::Done)
@@ -1106,9 +1294,10 @@ impl App {
                 let i = self.agent_page(&a["tab"])?;
                 let tid = self.tabs[i].id;
                 #[cfg(windows)]
-                return self.agent_js(i, id, &format!("window.__ultraAI.at({el})"), Then::Click(tid));
-                #[cfg(not(windows))]
-                return self.agent_js(i, id, &format!("window.__ultraAI.click({el})"), Then::Settle(tid));
+                if self.agent_on_screen(i) {
+                    return self.agent_js(i, id, &format!("window.__ultraAI.at({el})"), Then::Click(tid));
+                }
+                self.agent_js(i, id, &format!("window.__ultraAI.click({el})"), Then::Settle(tid))
             }
             "type_text" => {
                 let i = self.agent_page(&a["tab"])?;
@@ -1116,14 +1305,15 @@ impl App {
                 let text: String = a["text"].as_str().unwrap_or("").chars().take(20_000).collect();
                 let enter = a["enter"].as_bool().unwrap_or(false);
                 #[cfg(windows)]
-                return self.agent_js(i, id, &format!("window.__ultraAI.focus({el}, {})", json!(text)), Then::Type(tid, text, enter));
-                #[cfg(not(windows))]
-                return self.agent_js(
+                if self.agent_on_screen(i) {
+                    return self.agent_js(i, id, &format!("window.__ultraAI.focus({el}, {})", json!(text)), Then::Type(tid, text, enter));
+                }
+                self.agent_js(
                     i,
                     id,
                     &format!("window.__ultraAI.type({el}, {}, {enter})", json!(text)),
                     if enter { Then::Settle(tid) } else { Then::Done },
-                );
+                )
             }
             "press_key" => {
                 let key = a["key"].as_str().unwrap_or("");
@@ -1133,9 +1323,10 @@ impl App {
                 let i = self.agent_page(&a["tab"])?;
                 let tid = self.tabs[i].id;
                 #[cfg(windows)]
-                return self.agent_input(i, id, Self::key_events(key), format!("pressed {key}"), Then::Settle(tid));
-                #[cfg(not(windows))]
-                return self.agent_js(i, id, &format!("window.__ultraAI.key({})", json!(key)), Then::Settle(tid));
+                if self.agent_on_screen(i) {
+                    return self.agent_input(i, id, Self::key_events(key), format!("pressed {key}"), Then::Settle(tid));
+                }
+                self.agent_js(i, id, &format!("window.__ultraAI.key({})", json!(key)), Then::Settle(tid))
             }
             "scroll" => {
                 let dir = a["direction"].as_str().unwrap_or("down");
@@ -1278,5 +1469,26 @@ mod tests {
         assert!(tools().as_array().unwrap().iter().all(|t| t["input_schema"]["additionalProperties"] == json!(false)));
         let r = from_ollama(&json!({ "message": { "content": "<think>x</think>hi", "tool_calls": [{ "function": { "name": "list_tabs", "arguments": "{}" } }] } }));
         assert_eq!((r["stop_reason"].as_str(), r["content"][0]["text"].as_str()), (Some("tool_use"), Some("hi")));
+    }
+
+    #[test]
+    fn arrangements() {
+        let cols = |n: &Node| {
+            let mut v = Vec::new();
+            n.leaves(&mut v);
+            v
+        };
+        let area = crate::layout::R { x: 0.0, y: 0.0, w: 1200.0, h: 800.0 };
+        let mut r = Vec::new();
+        arrangement(&[1, 2, 3, 4], "grid").rects(area, 0.0, &mut r);
+        let at = |id: u64| r.iter().find(|(x, _)| *x == id).map(|(_, r)| (r.x, r.y, r.w, r.h)).unwrap();
+        assert_eq!((at(1), at(2), at(3), at(4)), ((0.0, 0.0, 600.0, 400.0), (600.0, 0.0, 600.0, 400.0), (0.0, 400.0, 600.0, 400.0), (600.0, 400.0, 600.0, 400.0)));
+        let mut r = Vec::new();
+        arrangement(&[1, 2, 3], "columns").rects(area, 0.0, &mut r);
+        assert!(r.iter().all(|(_, x)| (x.w - 400.0).abs() < 0.01 && x.h == 800.0));
+        let m = arrangement(&[5, 6, 7], "main");
+        assert_eq!(cols(&m), vec![5, 6, 7]);
+        assert_eq!(cols(&arrangement(&[9], "main")), vec![9]);
+        assert_eq!(cols(&arrangement(&[1, 2, 3, 4, 5], "grid")), vec![1, 2, 3, 4, 5]);
     }
 }
