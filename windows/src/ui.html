@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Defense in depth: even if page text were ever inserted unescaped, injected scripts and
      handlers can't run (only the nonce'd script below), and the chrome loads nothing remote. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-ultra-chrome'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-ultra-chrome'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src https:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ULTRA</title>
 <style>
 :root {
@@ -400,6 +400,52 @@ body.private #bar { box-shadow: inset 0 -1px 0 var(--priv); }
 body.private .pf.on { border-color: var(--priv); }
 body.private .tab.on { border-bottom-color: var(--priv); }
 body.private .tab.on .n { color: var(--priv); }
+/* vibe mode: the home-page player and the songs panel */
+.hp .vb { display: none; width: min(460px, 90%); flex-direction: column; gap: 7px; padding: 10px 12px; border: 1px solid #262626; background: rgba(12,12,12,.7); font-size: 11px; }
+body.vibe .hp .vb { display: flex; }
+.vb-top, .vb-ctl { display: flex; align-items: center; gap: 10px; }
+.vb-tag { color: var(--acc); letter-spacing: .3em; font-size: 10px; text-transform: uppercase; }
+.vb-st { background: #121212; color: var(--fg); border: 1px solid #2c2c2c; font: inherit; font-size: 11px; padding: 2px 4px; outline: 0; }
+.vb-btn { color: var(--mid); padding: 2px 6px; border: 1px solid #2a2a2a; transition: color var(--fast), border-color var(--fast); white-space: nowrap; }
+.vb-btn:hover { color: var(--acc); border-color: var(--acc-dim); }
+.vb-btn.dim { opacity: .35; pointer-events: none; }
+.vb-top .vb-btn[data-vb="songs"] { margin-left: auto; }
+.vb-now { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.vb-t { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vb-a { color: #5c5c5c; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 10px; }
+.vb.msg .vb-t { color: var(--mid); }
+.vb-bar { height: 2px; background: #242424; overflow: hidden; }
+.vb-bar i { display: block; height: 100%; width: 0; background: var(--acc); }
+.vb-pp { color: var(--acc); min-width: 30px; text-align: center; }
+.vb-vl { margin-left: auto; color: var(--dim); font-size: 10px; }
+.hp .vb input.vb-vol { width: 110px; height: 14px; padding: 0; border: 0; background: none; accent-color: var(--acc); }
+#vbp { display: grid; place-items: center; background: rgba(20,20,20,.7); }
+#vbp .card { width: min(680px, 94%); transform: translateY(-6px); transition: transform var(--med) var(--ease); }
+#vbp.on .card { transform: none; }
+.vbp-s { display: flex; gap: 8px; padding: 12px 16px; }
+#vbq { flex: 1; height: 30px; background: rgba(12,12,12,.85); border: 1px solid #2c2c2c; color: var(--fg); font: inherit; padding: 0 10px; outline: 0; }
+#vbq:focus { border-color: var(--acc-dim); }
+#vbgo { background: none; border: 1px solid #2c2c2c; color: var(--mid); font: inherit; padding: 0 12px; }
+#vbgo:hover { color: var(--acc); border-color: var(--acc-dim); }
+.vbp-tabs { display: flex; gap: 16px; padding: 0 16px 8px; border-bottom: 1px solid #1d1d1d; font-size: 11px; }
+.vbp-tabs span { color: var(--dim); }
+.vbp-tabs span.on { color: var(--acc); }
+#vbres { min-height: 120px; }
+.vbr { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 16px; border-bottom: 1px solid #1d1d1d; }
+.vbr:hover { background: #191919; }
+.vbr.now .vbt { color: var(--acc); }
+.vb-go { color: var(--mid); text-align: center; }
+.vb-go:hover { color: var(--acc); }
+.vbt { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vbs { color: #5c5c5c; font-size: 10px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vba { display: flex; gap: 6px; }
+.vba span { color: var(--dim); padding: 3px 7px; border: 1px solid #2a2a2a; font-size: 11px; white-space: nowrap; }
+.vba span:hover { color: var(--acc); border-color: var(--acc-dim); }
+.vba span.in { color: var(--acc); }
+.vba span.x:hover { color: var(--bad); border-color: #5a2a2a; }
+.vbmore { padding: 12px; text-align: center; color: var(--mid); }
+.vbmore:hover { color: var(--acc); }
+.vbft { padding: 10px 16px; color: #4a4a4a; font-size: 10px; line-height: 1.7; }
 #idgate { display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 94%, transparent); z-index: 7; }
 #idgate .card { width: min(540px, 92%); }
 #idgate .igb { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 4px; }
@@ -698,6 +744,7 @@ body.noscs .hp .scs { display: none; }
     <div class="bgctl"><button class="run" id="bg-pick">choose…</button><button class="run" id="bg-clear">remove</button><input type="file" id="bg-file" accept="image/png,image/jpeg,image/webp" hidden></div></div>
   <div class="row" id="r-bgdim"><div><div class="name">dim image</div><div class="desc">darkens the picture so text stays readable.</div></div>
     <div class="bgctl"><input type="range" id="bg-dim" min="0" max="90" step="1"><span id="bg-dimv" style="width:34px;color:var(--mid)"></span></div></div>
+  <div class="row" id="r-vibe"><div><div class="name">vibe mode</div><div class="desc">background music while you browse, with a player and volume on the new-tab page.<br>pick a soundtrack or search for songs: free, openly licensed music from openverse and the internet archive.</div></div><div class="sw" id="sw-vibe"></div></div>
   <div class="row" id="r-audio"><div><div class="name">audio reactive</div><div class="desc">when a tab plays sound, the background, the focused pane's border and the logo pulse with it.<br>reads ULTRA's own volume meter only. off in ULTRASPEED.</div></div><div class="sw" id="sw-audio"></div></div>
   <div class="row" id="r-bmbar"><div><div class="name">bookmarks bar</div><div class="desc">a row of your bookmarks under the top bar. click opens, middle-click opens a new tab, right-click removes.</div></div><div class="sw" id="sw-bmbar"></div></div>
   <div class="row" id="r-boot"><div><div class="name">boot animation</div><div class="desc">the logo assembles out of glyphs on launch. any key skips it. off in ULTRASPEED.</div></div><div class="sw" id="sw-boot"></div></div>
@@ -768,6 +815,13 @@ body.noscs .hp .scs { display: none; }
   <div id="pallist"></div>
   <div class="pft">↑ on empty = history · ↑↓ choose · tab complete · ; chains commands · enter run · esc close</div>
 </div></div>
+<div id="vbp" class="ovl" tabindex="-1"><div class="card">
+  <div class="hd"><span>VIBE · SONGS</span><span class="k">esc</span></div>
+  <div class="vbp-s"><input id="vbq" placeholder="search free music: a song, an artist, a genre or a mood" spellcheck="false" autocomplete="off" maxlength="120"><button id="vbgo">search</button></div>
+  <div class="vbp-tabs"><span id="vbtab-res" class="on">results</span><span id="vbtab-list">my list · 0</span></div>
+  <div id="vbres"></div>
+  <div class="vbft">free, openly licensed music from openverse (jamendo, ccmixter, wikimedia and more) and the internet archive (creative commons, netlabels, live recordings, 78rpm records). big chart hits usually aren't free, so they won't show up. ↗ opens a song's page, with its credit and licence.</div>
+</div></div>
 <div id="idgate" class="ovl" tabindex="-1"><div class="card">
   <div class="hd"><span>WELCOME TO ULTRA</span></div>
   <div class="igb"><div class="name">first, create your ULTRA ID</div>
@@ -804,7 +858,7 @@ const $ = (s) => document.querySelector(s);
 const send = (cmd, arg) => { try { window.ipc.postMessage(JSON.stringify({ cmd, arg })); } catch (_) {} };
 const CFG0 = window.__ultraCfg || {};
 let S = { tabs: [], a: 0, panes: [], splits: [], live: 0, ws: 0, wss: [0], ps: {}, cfg: CFG0 };
-let ovOn = false, cfgOn = false, palOn = false, dlOn = false, ovSel = 0, ovList = [], splitSig = '', pendingFocus = null, lastWs = 0;
+let ovOn = false, cfgOn = false, palOn = false, dlOn = false, vbOn = false, ovSel = 0, ovList = [], splitSig = '', pendingFocus = null, lastWs = 0;
 let SPEED = !!CFG0.ultraspeed;
 document.body.classList.toggle('speed', SPEED);
 const later = (f, ms) => SPEED ? f() : setTimeout(f, ms);
@@ -883,6 +937,7 @@ window.ultra = {
     setHTML($('#imp-list'), importButtons());
     drawId();
     drawUpd();
+    vibeCfg();
     setText($('#edtag'), s.ed || ''); $('#edtag').classList.toggle('on', !!s.ed);
     setText($('#def-btn'), s.isdef ? '✓ ULTRA is default' : 'make default');
     $('#def-btn').disabled = !!s.isdef;
@@ -941,6 +996,7 @@ window.ultra = {
   tabpull(on, x, y) { setTp(on, x, y); },
   omnibar(on) { setOmni(on); },
   downloads(on) { setDl(on); },
+  vibepanel(on) { setVb(on); },
   tour(on) { setTour(on); },
   // Type-to-search: put the first typed character into the focused pane's search field.
   typeUrl(ch) {
@@ -952,7 +1008,7 @@ window.ultra = {
     sgTyped = true; sgAsk(q);
   },
 };
-const anyOverlay = () => ovOn || cfgOn || palOn || dlOn || tourOn || idGate || aiOn || !!lockMode;
+const anyOverlay = () => ovOn || cfgOn || palOn || dlOn || vbOn || tourOn || idGate || aiOn || !!lockMode;
 // Glance: the page floats natively inside this frame; the strip above it names it and offers keep / close.
 function renderGlance() {
   const g = S.glance, on = !!g && !anyOverlay();
@@ -1029,6 +1085,7 @@ $('#r-boot').onclick = () => toggle('boot', true);
 $('#r-audio').onclick = () => toggle('audio', true);
 $('#r-bmbar').onclick = () => toggle('bmbar', true);
 $('#r-bars').onclick = () => toggle('bars', false);
+$('#r-vibe').onclick = () => toggle('vibe', false);
 $('#data-clear').onclick = () => { if (confirm('Clear all cookies, cache and site data? You will be signed out of every site.')) send('clearall'); };
 $('#hist-clear').onclick = () => send('clearhistory');
 // Import bookmarks: one button per browser found on this computer (settings and the tour).
@@ -1386,6 +1443,9 @@ const CMDS = [
   { k: 'devtools', d: 'developer tools for the focused page', run: () => send('devtools') },
   { k: 'theme', a: '<name>', d: Object.keys(THEMES).join(' · '), opts: Object.keys(THEMES), run: (x) => THEMES[x] && send('set', ['theme', x]) },
   { k: 'bg', a: '<style>', d: 'swirl · matrix · stars · gradient · solid · image · slideshow', opts: ['swirl', 'matrix', 'stars', 'gradient', 'solid', 'image', 'slideshow'], run: (x) => ['swirl', 'matrix', 'stars', 'gradient', 'solid', 'image', 'slideshow'].includes(x) && send('set', ['bgmode', x]) },
+  { k: 'vibe', a: '[on|off]', d: 'vibe mode: background music with a player on the home page', opts: ['on', 'off'], run: (x) => send('set', ['vibe', onoff(x, !!cfg().vibe)]) },
+  { k: 'songs', d: 'vibe mode: search free music and edit your list', run: () => send('vibepanel', true) },
+  { k: 'next song', d: 'vibe mode: skip to the next song', run: () => vbNext() },
   { k: 'bars', a: '[on|off]', d: 'audio bars over the background', opts: ['on', 'off'], run: (x) => send('set', ['bars', onoff(x, !!cfg().bars)]) },
   { k: 'next image', d: 'skip to the next slideshow image', run: () => send('nextslide') },
   { k: 'accent', a: '<#rrggbb>', d: 'custom accent colour', run: (x) => /^#?[0-9a-f]{6}$/i.test(x) && send('set', ['accent', (x[0] === '#' ? x : '#' + x).toLowerCase()]) },
@@ -1447,7 +1507,7 @@ function setOmni(on) {
   $('#omni').classList.toggle('on', on);
   if (on) {
     omniHook();
-    for (const [open, close] of [[ovOn, setOv], [cfgOn, setCfg], [palOn, setPal], [dlOn, setDl], [tourOn, setTour]]) if (open) close(false);
+    for (const [open, close] of [[ovOn, setOv], [cfgOn, setCfg], [palOn, setPal], [dlOn, setDl], [vbOn, setVb], [tourOn, setTour]]) if (open) close(false);
     if (typeof tsOn !== 'undefined' && tsOn) setTs(false);
     if (typeof loOn !== 'undefined' && loOn) setLo(false);
     if (typeof upOn !== 'undefined' && upOn) setUp(false);
@@ -2002,7 +2062,7 @@ function homeContent(e, id, big, tall) {
   const keep = e.hp.querySelector('input');
   const val = keep ? keep.value : '';
   e.hp.innerHTML = `${big ? $('#logo').innerHTML : '<div class="mini">ULTRA</div>'}` +
-    `<input data-id="${id}" placeholder="search or enter address" spellcheck="false" autocomplete="off">${big ? '<div class="scs"></div>' : ''}${big && tall ? '<div class="digest"></div>' : ''}${big ? '<div class="hphint"><kbd>ctrl+,</kbd> every shortcut &amp; help</div>' : ''}${big ? newHereHTML() : ''}`;
+    `<input data-id="${id}" placeholder="search or enter address" spellcheck="false" autocomplete="off">${big ? vbHTML() : ''}${big ? '<div class="scs"></div>' : ''}${big && tall ? '<div class="digest"></div>' : ''}${big ? '<div class="hphint"><kbd>ctrl+,</kbd> every shortcut &amp; help</div>' : ''}${big ? newHereHTML() : ''}`;
   const q = e.hp.querySelector('input'); q.value = val;
   e.big = big + ':' + tall;
 }
@@ -2056,6 +2116,8 @@ function renderPanes() {
       if (dg) setHTML(dg, digestHTML(t.w === 9));
       const sc = e.hp.querySelector('.scs');
       if (sc && !sc.querySelector('.scin')) setHTML(sc, shortcutsHTML());
+      const vb = e.hp.querySelector('.vb');
+      if (vb) vibeSync(vb);
     } else if (e.hp) {
       e.hp.remove(); e.hp = null; e.big = null;
     }
@@ -2162,7 +2224,7 @@ panesEl.addEventListener('pointerdown', (e) => {
   const act = e.target.closest('[data-act]');
   if (act) { send(act.dataset.act, +act.dataset.id); return; }
   const hp = e.target.closest('.hp');
-  if (hp) send('focuspane', +hp.dataset.id);
+  if (hp && !e.target.closest('.vb')) send('focuspane', +hp.dataset.id);
   const sp = e.target.closest('.sp');
   if (!sp || e.button !== 0) return;
   const info = S.splits.find((x) => x.path === sp.dataset.p); if (!info) return;
@@ -2206,7 +2268,7 @@ panesEl.addEventListener('pointerdown', (e) => {
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
 panesEl.addEventListener('keydown', (e) => {
-  const q = e.target.closest('.hp input'); if (!q) return;
+  const q = e.target.closest('.hp input[data-id]'); if (!q) return;
   if (sgKey(e)) return;
   if (e.key === 'Enter' && q.value.trim()) { const v = sgPick(q); sgHide(); send('go', [+q.dataset.id, v]); }
 });
@@ -2401,7 +2463,7 @@ document.addEventListener('focusin', (e) => { if (e.target !== sgInput) { sgHide
 url.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== url) sgHide(); }, 0));
 // A page took the keyboard: let go of the address bar so it shows the active tab again.
 window.addEventListener('blur', () => { if (document.activeElement === url) { sgHide(); url.blur(); if (S) ultra.render(S); } });
-panesEl.addEventListener('input', (e) => { const q = e.target.closest('.hp input'); if (q) { sgTyped = true; sgAsk(q); } });
+panesEl.addEventListener('input', (e) => { const q = e.target.closest('.hp input[data-id]'); if (q) { sgTyped = true; sgAsk(q); } });
 $('#star').onclick = () => send('bookmark');
 $('#shield').onclick = () => send('blocksite');
 $('#nback').onclick = () => send('back');
@@ -2429,6 +2491,240 @@ bmbar.addEventListener('mousedown', (e) => {
 });
 bmbar.addEventListener('contextmenu', (e) => { e.preventDefault(); const b = e.target.closest('.bmk'); if (b) send('unbookmark', b.dataset.u); });
 bmbar.addEventListener('wheel', (e) => { bmbar.scrollLeft += e.deltaY + e.deltaX; e.preventDefault(); }, { passive: false });
+// ── vibe mode: background music (free, openly licensed) with a player on the home page ──
+// The chrome plays the songs itself, so music keeps going whatever the tabs do. Searches go
+// through ULTRA (vibe.rs); this page can't connect anywhere.
+const vAudio = new Audio();
+vAudio.preload = 'auto';
+const VB = { list: [], stations: [], queue: [], qi: -1, page: 0, top: false, fetching: false, want: false, fails: 0, msg: '', ready: false,
+  res: [], rq: '', rpage: 1, rbusy: false, rerr: '', rmore: false, tab: 'res' };
+let vbWas = null, vbStWas = null;
+const vbStation = () => cfg().vibestation || 'lofi';
+const vbCur = () => VB.queue[VB.qi] || null;
+const vbIn = (t) => !!t && VB.list.some((x) => x.id === t.id);
+const vbDur = (s) => s ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '';
+function vbShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function vbHTML() {
+  return '<div class="vb"><div class="vb-top"><span class="vb-tag">♪ vibe</span><select class="vb-st" title="soundtrack"></select>' +
+    '<span class="vb-btn" data-vb="songs" title="search songs · your list">songs…</span></div>' +
+    '<div class="vb-now"><span class="vb-t"></span><span class="vb-a"></span></div><div class="vb-bar"><i></i></div>' +
+    '<div class="vb-ctl"><span class="vb-btn" data-vb="prev" title="previous">«</span><span class="vb-btn vb-pp" data-vb="play" title="play / pause">▶</span>' +
+    '<span class="vb-btn" data-vb="next" title="next song">»</span><span class="vb-btn vb-add" data-vb="add" title="add this song to your list">+ list</span>' +
+    '<span class="vb-vl">vol</span><input type="range" class="vb-vol" min="0" max="100" step="1" title="volume"></div></div>';
+}
+function vbOptions() { return VB.stations.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('') + `<option value="list">my list (${VB.list.length})</option>`; }
+function vibeSync(el) {
+  const st = el.querySelector('.vb-st'), opts = vbOptions();
+  if (st.dataset.o !== opts) { st.innerHTML = opts; st.dataset.o = opts; }
+  if (document.activeElement !== st) st.value = vbStation();
+  const t = vbCur();
+  setText(el.querySelector('.vb-t'), t ? t.title : (VB.msg || 'press ▶ to start'));
+  setText(el.querySelector('.vb-a'), t ? [t.artist, t.src].filter(Boolean).join(' · ') : '');
+  setText(el.querySelector('.vb-pp'), t && !vAudio.paused ? '❚❚' : '▶');
+  const a = el.querySelector('.vb-add');
+  setText(a, vbIn(t) ? '✓ in list' : '+ list'); a.classList.toggle('dim', !t);
+  const v = el.querySelector('.vb-vol');
+  if (document.activeElement !== v) v.value = cfg().vibevol ?? 40;
+  el.classList.toggle('msg', !t);
+}
+function vbSyncAll() { for (const el of document.querySelectorAll('.hp .vb')) vibeSync(el); if (vbOn) renderVb(); }
+function vbSaveList() { send('vibelist', VB.list); vbSyncAll(); renderVb(); }
+// More songs for a soundtrack, a page at a time (the first from a random spot, so each session
+// doesn't start with the same songs).
+function vbFill() {
+  if (vbStation() === 'list' || VB.fetching) return;
+  VB.fetching = true; VB.fwait = 2; VB.fgot = 0; VB.ferr = '';
+  VB.page = VB.page ? VB.page + 1 : VB.top ? 1 : 1 + Math.floor(Math.random() * 4);
+  send('vibesearch', [vbStation(), VB.page, 'station']);
+}
+function vbPlayAt(i) {
+  const t = VB.queue[i]; if (!t) return;
+  VB.qi = i; VB.msg = '';
+  vAudio.src = t.url;
+  vAudio.volume = Math.max(0, Math.min(1, (cfg().vibevol ?? 40) / 100));
+  vAudio.play().catch(() => {}); // a song that won't load arrives as an 'error' event
+  vbSyncAll();
+}
+function vbReset() {
+  vAudio.pause(); vAudio.removeAttribute('src'); vAudio.load();
+  VB.queue = []; VB.qi = -1; VB.page = 0; VB.top = false; VB.fetching = false; VB.want = false; VB.fails = 0; VB.msg = '';
+}
+function vbStart() {
+  vbReset();
+  if (vbStation() === 'list') {
+    VB.queue = VB.list.slice();
+    if (VB.queue.length) vbPlayAt(0); else VB.msg = 'your list is empty · add songs from songs…';
+  } else { VB.msg = 'finding songs…'; VB.want = true; vbFill(); }
+  vbSyncAll();
+}
+function vbNext() {
+  if (!cfg().vibe) return;
+  if (!VB.queue.length) { vbStart(); return; }
+  const n = VB.qi + 1, list = vbStation() === 'list';
+  if (!list && n >= VB.queue.length - 3) vbFill();
+  if (n < VB.queue.length) vbPlayAt(n);
+  else if (list) vbPlayAt(0);
+  else { vAudio.pause(); VB.want = true; VB.msg = 'finding more songs…'; vbFill(); vbSyncAll(); }
+}
+function vbPrev() {
+  if (vAudio.currentTime > 5 || VB.qi <= 0) { vAudio.currentTime = 0; return; }
+  vbPlayAt(VB.qi - 1);
+}
+function vbToggle() {
+  if (!vbCur()) { vbStart(); return; }
+  if (vAudio.paused) vAudio.play().catch(() => {}); else vAudio.pause();
+}
+vAudio.addEventListener('ended', vbNext);
+vAudio.addEventListener('playing', () => { VB.fails = 0; vbSyncAll(); });
+vAudio.addEventListener('pause', () => vbSyncAll());
+vAudio.addEventListener('error', () => {
+  if (!vAudio.getAttribute('src')) return;
+  // A song that won't load is skipped; several in a row means something's wrong, so stop.
+  if (++VB.fails >= 6) { vAudio.pause(); VB.qi = -1; VB.msg = "songs won't load right now · check your connection, then press ▶"; vbSyncAll(); return; }
+  vbNext();
+});
+vAudio.addEventListener('timeupdate', () => {
+  const p = vAudio.duration ? Math.min(100, (vAudio.currentTime / vAudio.duration) * 100) : 0;
+  for (const b of document.querySelectorAll('.vb-bar i')) b.style.width = p.toFixed(1) + '%';
+});
+// Settings changed: switched on or off, a new soundtrack, the volume.
+function vibeCfg() {
+  const c = cfg(), on = !!c.vibe;
+  $('#sw-vibe').classList.toggle('on', on);
+  document.body.classList.toggle('vibe', on);
+  if (document.activeElement === null || !document.activeElement.classList || !document.activeElement.classList.contains('vb-vol')) vAudio.volume = Math.max(0, Math.min(1, (c.vibevol ?? 40) / 100));
+  if (vbWas === null) { vbWas = on; vbStWas = vbStation(); if (on && VB.ready) vbStart(); return; }
+  if (on !== vbWas) {
+    vbWas = on; vbStWas = vbStation();
+    if (on) vbStart(); else { vbReset(); if (vbOn) closeVb(); }
+  } else if (on && vbStation() !== vbStWas) { vbStWas = vbStation(); vbStart(); }
+  vbSyncAll();
+}
+ultra.vibe = (m) => {
+  if (m.kind === 'list') {
+    VB.list = m.tracks || []; VB.stations = m.stations || [];
+    const first = !VB.ready; VB.ready = true;
+    if (first && cfg().vibe && !vbCur()) vbStart();
+    vbSyncAll(); renderVb(); return;
+  }
+  // Each source (openverse, internet archive) answers on its own, so music starts as soon as
+  // the quicker one does.
+  if (m.kind === 'station') {
+    if (m.q !== vbStation() || m.page !== VB.page) return; // an answer that's no longer wanted
+    VB.fwait--;
+    if (m.error) VB.ferr = m.error;
+    const have = new Set(VB.queue.map((t) => t.id));
+    const fresh = vbShuffle((m.tracks || []).filter((t) => !have.has(t.id)));
+    VB.fgot += fresh.length;
+    VB.queue.push(...fresh);
+    if (fresh.length && (VB.want || VB.qi < 0)) { VB.want = false; vbPlayAt(VB.qi + 1); }
+    if (VB.fwait > 0) { vbSyncAll(); return; }
+    VB.fetching = false;
+    if (!VB.fgot) {
+      if (VB.ferr) { VB.page = Math.max(0, VB.page - 1); if (VB.want || !vbCur()) VB.msg = VB.ferr + ' · press ▶ to try again'; VB.want = false; }
+      // Past the last page: go round from the top (once).
+      else if (m.page > 1 && !VB.top) { VB.top = true; VB.page = 0; vbFill(); return; }
+      else if (VB.want || !vbCur()) { VB.msg = 'no songs found for this soundtrack'; VB.want = false; }
+    }
+    vbSyncAll(); return;
+  }
+  if (m.kind === 'search') {
+    if (m.q !== VB.rq || m.page !== VB.rpage) return;
+    VB.rwait--;
+    if (m.error) VB.rerrs.push(m.error);
+    const got = m.tracks || [], have = new Set(VB.res.map((t) => t.id));
+    VB.res = VB.res.concat(got.filter((t) => !have.has(t.id)));
+    if (got.length) VB.rmore = true;
+    VB.rbusy = VB.rwait > 0;
+    VB.rerr = VB.rbusy || VB.res.length ? '' : VB.rerrs.length >= 2 ? VB.rerrs[0] : 'nothing found · try a genre, a mood or an artist';
+    renderVb();
+  }
+};
+panesEl.addEventListener('click', (e) => {
+  const b = e.target.closest('.vb [data-vb]'); if (!b) return;
+  const a = b.dataset.vb;
+  if (a === 'play') vbToggle();
+  else if (a === 'next') vbNext();
+  else if (a === 'prev') vbPrev();
+  else if (a === 'songs') send('vibepanel', true);
+  else if (a === 'add') { const t = vbCur(); if (t && !vbIn(t)) { VB.list.push(t); vbSaveList(); } }
+});
+panesEl.addEventListener('input', (e) => { if (e.target.classList.contains('vb-vol')) vAudio.volume = +e.target.value / 100; });
+panesEl.addEventListener('change', (e) => {
+  if (e.target.classList.contains('vb-vol')) send('set', ['vibevol', +e.target.value]);
+  else if (e.target.classList.contains('vb-st')) send('set', ['vibestation', e.target.value]);
+});
+// The songs panel: search, and the person's own list.
+function setVb(on) {
+  if (on && aiOn) setAi(false);
+  vbOn = on;
+  $('#vbp').classList.toggle('on', on);
+  if (on) { if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (tourOn) setTour(false); renderVb(); setTimeout(() => $('#vbq').focus(), 0); }
+  renderPanes();
+}
+function closeVb() { setVb(false); send('vibepanel', false); }
+function vbSearch(more) {
+  const q = $('#vbq').value.trim(); if (!q) return;
+  if (!more) { VB.rq = q; VB.res = []; VB.rpage = 1; } else VB.rpage++;
+  VB.rbusy = true; VB.rerr = ''; VB.rerrs = []; VB.rwait = 2; VB.rmore = false; VB.tab = 'res';
+  send('vibesearch', [VB.rq, VB.rpage, 'search']);
+  renderVb();
+}
+function vbRow(t, i, mine) {
+  const cur = vbCur(), now = !!cur && cur.id === t.id, inl = vbIn(t);
+  const acts = mine ? '<span data-v="up" title="move up">↑</span><span data-v="del" class="x" title="remove from your list">×</span>'
+    : `<span data-v="add" class="${inl ? 'in' : ''}" title="add to your list">${inl ? '✓' : '+ list'}</span>`;
+  return `<div class="vbr${now ? ' now' : ''}" data-i="${i}"><span class="vb-go" data-v="play" title="play">${now && !vAudio.paused ? '❚❚' : '▶'}</span>` +
+    `<div><div class="vbt">${esc(t.title)}</div><div class="vbs">${esc([t.artist, t.src, vbDur(t.dur), t.license].filter(Boolean).join(' · '))}</div></div>` +
+    `<div class="vba">${acts}${t.page ? '<span data-v="page" title="the song\'s page: credit and licence">↗</span>' : ''}</div></div>`;
+}
+function renderVb() {
+  setText($('#vbtab-list'), `my list · ${VB.list.length}`);
+  $('#vbtab-res').classList.toggle('on', VB.tab === 'res');
+  $('#vbtab-list').classList.toggle('on', VB.tab === 'list');
+  if (!vbOn) return;
+  let h;
+  if (VB.tab === 'list') h = VB.list.length ? VB.list.map((t, i) => vbRow(t, i, true)).join('') : '<div class="dlempty">your list is empty.<br>search for songs above and press + list.</div>';
+  else if (!VB.res.length && !VB.rbusy && !VB.rerr) h = '<div class="dlempty">search for a song, an artist, a genre or a mood.<br>try: lofi, jazz piano, rain, synthwave, beethoven, grateful dead</div>';
+  else {
+    h = VB.res.map((t, i) => vbRow(t, i, false)).join('');
+    if (VB.rbusy) h += '<div class="dlempty">searching openverse and the internet archive…</div>';
+    else if (VB.rerr) h += `<div class="dlempty">${esc(VB.rerr)}</div>`;
+    else if (VB.rmore) h += '<div class="vbmore" data-v="more">more results</div>';
+  }
+  setHTML($('#vbres'), h);
+}
+$('#vbres').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  if (b.dataset.v === 'more') { vbSearch(true); return; }
+  const r = b.closest('.vbr'); if (!r) return;
+  const mine = VB.tab === 'list', t = (mine ? VB.list : VB.res)[+r.dataset.i]; if (!t) return;
+  const v = b.dataset.v, i = +r.dataset.i;
+  if (v === 'play') {
+    const cur = vbCur();
+    if (cur && cur.id === t.id) { vbToggle(); return; }
+    // Playing from here switches vibe mode on (without it starting a soundtrack over this song).
+    if (!cfg().vibe) { vbWas = true; send('set', ['vibe', true]); }
+    if (mine) {
+      if (vbStation() !== 'list') { vbStWas = 'list'; send('set', ['vibestation', 'list']); }
+      vbReset(); VB.queue = VB.list.slice(); vbPlayAt(i);
+    } else { VB.queue.splice(VB.qi + 1, 0, t); vbPlayAt(VB.qi + 1); }
+  } else if (v === 'add') { if (!vbIn(t)) { VB.list.push(t); vbSaveList(); } }
+  else if (v === 'del') { VB.list.splice(i, 1); vbSaveList(); }
+  else if (v === 'up') { if (i > 0) { [VB.list[i - 1], VB.list[i]] = [VB.list[i], VB.list[i - 1]]; vbSaveList(); } }
+  else if (v === 'page') { closeVb(); send('newurl', t.page); }
+  renderVb();
+});
+$('#vbtab-res').onclick = () => { VB.tab = 'res'; renderVb(); };
+$('#vbtab-list').onclick = () => { VB.tab = 'list'; renderVb(); };
+$('#vbgo').onclick = () => vbSearch(false);
+// For the live tests (tools/bench): the player's state, from outside this script.
+window.__vb = { VB, vAudio, cfg, vbNext, vbStation, vbCur, closeVb };
+$('#vbq').addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter') vbSearch(false);
+  else if (e.key === 'Escape') closeVb();
+});
 ultra.audio = (l) => { bg.setAudio(l); barsFx.setLevel(l); };
 ultra.bars = (b) => barsFx.setBars(b);
 
@@ -2557,6 +2853,7 @@ document.addEventListener('keydown', (e) => {
   else if (c && !e.shiftKey && !e.altKey && code === 'KeyF') m = 'omnibar';
   else if (c && !e.shiftKey && !e.altKey && code === 'KeyJ') { if (dlOn) closeDl(); else send('downloads', true); e.preventDefault(); return; }
   else if (k === 'escape' && dlOn) { closeDl(); e.preventDefault(); return; }
+  else if (k === 'escape' && vbOn) { closeVb(); e.preventDefault(); return; }
   else if (c && e.shiftKey && !e.altKey && code === 'KeyR') { send('blankat'); e.preventDefault(); return; }
   else if (c && !e.shiftKey && !e.altKey && code === 'KeyD') { send('bookmark'); e.preventDefault(); return; }
   else if (c && code === 'Comma') { if (cfgOn) closeCfg(); else send('settings', true); e.preventDefault(); return; }

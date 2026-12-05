@@ -101,6 +101,9 @@ When ULTRA opens, a short tour walks you through everything. You can replay it a
   videos, history and bookmark suggestions as you type, and a "today" summary on new tabs.
 - **Make it yours:** 12 colour themes plus a colour picker, animated backgrounds (or your own
   picture or a slideshow of a folder), audio-reactive visuals and music bars.
+- **Vibe mode** (Settings → vibe mode): background music while you browse, with a player and
+  volume on the new-tab page. Pick a soundtrack (lofi, jazz, ambient and more) or search for songs
+  and keep your own list. It's all free, openly licensed music from Openverse and the Internet Archive.
 - **ULTRASPEED** in Settings turns every visual effect off for maximum speed.
 
 ## Your data and privacy
@@ -108,7 +111,8 @@ When ULTRA opens, a short tour walks you through everything. You can replay it a
 Everything ULTRA remembers (settings, open tabs, history, bookmarks) stays on your computer:
 in `%LOCALAPPDATA%\Ultra` on Windows, or `~/Library/Application Support/Ultra` on a Mac, and is
 never uploaded. There's no analytics or telemetry. ULTRA only goes online for update checks,
-Microsoft's safe-browsing checks on Windows, and your searches. Settings → Privacy → **clear history** forgets your history at any time. The
+Microsoft's safe-browsing checks on Windows, your searches, and (with vibe mode on) the free music
+sites it plays songs from. Settings → Privacy → **clear history** forgets your history at any time. The
 details are in the [Privacy Policy](PRIVACY.md).
 
 ## Help and feedback

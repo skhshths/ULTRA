@@ -752,6 +752,14 @@ impl App {
         self.agent.model = if model_ok(m.trim()) { m.trim().to_string() } else { crate::localai::DEFAULT_MODEL.to_string() };
     }
 
+    /// ULTRA opened: start the engine now (if it's set up), so the AI is ready before the chat is.
+    pub(super) fn agent_autostart(&mut self) {
+        self.agent_load();
+        if crate::localai::installed(&self.data_dir) && !self.agent.setting_up {
+            self.agent_setup(false);
+        }
+    }
+
     /// The chat's buttons and box.
     pub(super) fn agent_cmd(&mut self, cmd: &str, arg: &Value) {
         self.agent_load();

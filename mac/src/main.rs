@@ -25,6 +25,7 @@ mod privacy;
 mod slideshow;
 mod spectrum;
 mod stats;
+mod vibe;
 mod updater;
 mod agent;
 mod localai;
@@ -171,6 +172,8 @@ enum UserEvent {
     AiTool(u64, String),
     /// Progress setting up the free AI (localai.rs), or its result.
     AiSetup(Value),
+    /// Vibe mode search results (vibe.rs).
+    Vibe(Value),
 }
 
 /// A closed tab, remembered so ctrl+shift+t can put it back: its page, workspace, place in
@@ -308,6 +311,12 @@ struct Settings {
     declutter: bool,
     /// Shortcut tiles under the new-tab search box.
     shortcuts: bool,
+    /// Vibe mode: background music with a player on the new-tab page (vibe.rs).
+    vibe: bool,
+    /// Its volume, 0-100.
+    vibevol: u8,
+    /// The soundtrack playing: a name from vibe::STATIONS, or "list" for the person's own list.
+    vibestation: String,
 }
 
 impl Default for Settings {
@@ -348,6 +357,9 @@ impl Default for Settings {
             isolated: Vec::new(),
             declutter: true,
             shortcuts: true,
+            vibe: false,
+            vibevol: 40,
+            vibestation: "lofi".into(),
         }
     }
 }
@@ -2248,6 +2260,12 @@ impl App {
                 self.cfg.hoverfocus = v.as_bool().unwrap_or(false);
                 self.hover = None;
             }
+            "vibe" => self.cfg.vibe = v.as_bool().unwrap_or(false),
+            "vibevol" => self.cfg.vibevol = v.as_u64().unwrap_or(40).min(100) as u8,
+            "vibestation" => match v.as_str() {
+                Some(n) if n == "list" || vibe::station_query(n).is_some() => self.cfg.vibestation = n.to_string(),
+                _ => return,
+            },
             "memcap" => {
                 let mb = v.as_u64().unwrap_or(0).min(MEMCAP_MAX);
                 // Anything below half a gigabyte would just keep every hidden tab asleep.
@@ -3103,7 +3121,7 @@ impl App {
                 self.pull_at.set(None);
             }
             "aisend" | "aistop" | "ainew" | "aisetup" | "aimodel" | "aistate" => self.agent_cmd(cmd, arg),
-            "overview" | "settings" | "palette" | "urlpanel" | "downloads" | "tabsearch" | "omnibar" | "layouts" | "claude" => {
+            "overview" | "settings" | "palette" | "urlpanel" | "downloads" | "vibepanel" | "tabsearch" | "omnibar" | "layouts" | "claude" => {
                 // These panels cover the content area, so pages are hidden while open.
                 let on = arg.as_bool().unwrap_or(!self.overlay);
                 self.overlay = on;
@@ -3500,6 +3518,27 @@ impl App {
                     }
                 }
             }
+            // Vibe mode: search the free music sources ("search"), or fill a soundtrack ("station").
+            "vibesearch" => {
+                let kind = if arg[2].as_str() == Some("station") { "station" } else { "search" };
+                let q = arg[0].as_str().unwrap_or("").to_string();
+                let page = arg[1].as_u64().unwrap_or(1).clamp(1, 500) as u32;
+                let find = if kind == "station" { vibe::station_query(&q).map(String::from) } else { Some(q.clone()) };
+                let Some(find) = find else { return };
+                // Each source answers on its own, so the quicker one isn't held up by the other.
+                for part in vibe::PARTS {
+                    let (proxy, find, q) = (self.proxy.clone(), find.clone(), q.clone());
+                    std::thread::spawn(move || {
+                        let out = match vibe::search_part(part, &find, page) {
+                            Ok(t) => json!({ "kind": kind, "q": q, "page": page, "part": part, "tracks": t }),
+                            Err(e) => json!({ "kind": kind, "q": q, "page": page, "part": part, "error": e }),
+                        };
+                        let _ = proxy.send_event(UserEvent::Vibe(out));
+                    });
+                }
+            }
+            // The person's list changed (added, removed, reordered).
+            "vibelist" => vibe::save(&self.data_dir, &vibe::parse_list(arg)),
             "clearhistory" => {
                 self.lib.clear_history();
                 self.lib.save(&self.data_dir);
@@ -3589,6 +3628,12 @@ impl App {
                     self.coffee_at = Some(Instant::now() + COFFEE_DELAY);
                 }
                 self.send_bg_image();
+                self.agent_autostart();
+                let stations: Vec<&str> = vibe::STATIONS.iter().map(|(n, _)| *n).collect();
+                let _ = self.ui.evaluate_script(&format!(
+                    "ultra.vibe({})",
+                    json!({ "kind": "list", "tracks": vibe::load(&self.data_dir), "stations": stations })
+                ));
                 if self.slideshow_on() {
                     self.next_slide(Instant::now());
                 }
@@ -3806,6 +3851,9 @@ impl App {
             UserEvent::AiReply(seq, r) => self.agent_reply(seq, r),
             UserEvent::AiTool(seq, r) => self.agent_js_done(seq, r),
             UserEvent::AiSetup(v) => self.agent_setup_event(v),
+            UserEvent::Vibe(v) => {
+                let _ = self.ui.evaluate_script(&format!("ultra.vibe({v})"));
+            }
             UserEvent::Find(r) => {
                 let _ = self.ui.evaluate_script(&format!("ultra.findResult({})", json!(r)));
             }
