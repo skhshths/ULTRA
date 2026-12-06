@@ -578,6 +578,113 @@ body.bmbar #bmbar { display: flex; }
 .am code { background: #1f1f1f; padding: 0 4px; font: 12px Consolas, monospace; }
 #aiempty { margin: auto; max-width: 470px; text-align: center; color: var(--dim); font-size: 12px; line-height: 1.8; }
 #aiempty b { color: var(--fg); font-weight: 500; }
+/* AI routes: the tab, routes going, saved routes, results, the node editor, the picker strip */
+#aitabs { display: flex; gap: 2px; margin-left: 4px; }
+#aitabs span { position: relative; padding: 3px 10px; border: 1px solid #262626; color: var(--dim); font-size: 11px; cursor: pointer; }
+#aitabs span:hover { color: var(--fg); }
+#aitabs span.on { color: var(--acc); border-color: var(--acc-dim); }
+#aitabs i { display: none; position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--acc); }
+#aitabs span.news i { display: block; }
+#rt { display: none; flex: 1; min-height: 0; flex-direction: column; }
+#ai.routes #rt { display: flex; }
+#ai.routes #ailog, #ai.routes #aiplan, #ai.routes #aiwork, #ai.routes #aisetup, #ai.routes #aiin, #ai.routes .pft, #ai.routes #aimodel, #ai.routes #ainew { display: none !important; }
+#ai.routes #aibox { width: 100%; }
+.rtscroll { flex: 1; overflow-y: auto; padding: 14px 18px 24px; display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
+.rth { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 11px; margin-top: 6px; }
+.rth b { color: var(--fg); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: 10px; }
+.rth .sp { flex: 1; }
+.rtgo { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+.rtc { border: 1px solid #262626; background: #161616; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.rtc.busy { border-color: var(--acc-dim); }
+.rtc .nm, .rtr .nm { color: var(--fg); font-size: 12px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rtc .nm i { width: 7px; height: 7px; border-radius: 50%; background: #4a4a4a; flex: none; }
+.rtc.busy .nm i { background: var(--acc); animation: aipulse 1.2s ease-in-out infinite; }
+.rtc .st { color: var(--mid); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rtc .lg { color: #5c5c5c; font-size: 10px; line-height: 1.6; height: 48px; overflow: hidden; white-space: pre-wrap; word-break: break-word; }
+.rtc .pb { height: 2px; background: #242424; overflow: hidden; }
+.rtc .pb b { display: block; height: 100%; background: var(--acc); transition: width var(--med) linear; }
+.rtbt { display: flex; gap: 6px; flex-wrap: wrap; }
+#ai .rtbt button, #ai .rtebar button, #ai #rpick button, #ai .rnb button { padding: 3px 9px; font-size: 10px; }
+.rtempty { color: #565656; font-size: 11px; padding: 16px; border: 1px dashed #262626; text-align: center; line-height: 1.9; }
+.rtr { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid #222; background: #151515; }
+.rtr.on { border-color: var(--acc-dim); }
+.rtr .info { flex: 1; min-width: 0; }
+.rtr .mt { color: #5c5c5c; font-size: 10px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rtr .mt .bad { color: var(--bad); }
+.rtr .mt .ok { color: var(--acc); }
+.rtrun { border-left: 2px solid #333; padding: 6px 12px; }
+.rtrun.ok { border-color: var(--acc-dim); }
+.rtrun.bad { border-color: var(--bad); }
+.rtrun .h { color: var(--dim); font-size: 10px; margin-bottom: 5px; }
+.rtrun .h em { color: var(--acc); font-style: normal; }
+.rtrun pre { white-space: pre-wrap; word-break: break-word; font: 12px/1.6 Consolas, monospace; color: #d0d0d0; user-select: text; cursor: text; }
+.rte { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.rtebar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #1f1f1f; font-size: 11px; color: var(--dim); flex-wrap: wrap; }
+.rtebar input[type=text] { background: #101010; border: 1px solid #2c2c2c; color: var(--fg); font: inherit; font-size: 12px; padding: 5px 8px; outline: 0; width: 220px; }
+.rtebar input[type=text]:focus { border-color: var(--acc-dim); }
+.rtebar label { display: flex; align-items: center; gap: 5px; }
+.rtebar .msg { flex: 1; min-width: 120px; color: var(--mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rtebar .msg.bad { color: var(--bad); }
+.rtemain { flex: 1; min-height: 0; display: flex; }
+.rtpal { width: 196px; flex: none; border-right: 1px solid #1f1f1f; overflow-y: auto; padding: 8px 10px 14px; display: flex; flex-direction: column; gap: 6px; background: #121212; }
+.rtpal::-webkit-scrollbar { width: 8px; } .rtpal::-webkit-scrollbar-thumb { background: #2a2a2a; } .rtpal::-webkit-scrollbar-track { background: transparent; }
+.rtpal .g { color: #555; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; margin: 8px 0 1px; }
+.rtpal .tip { color: #4a4a4a; font-size: 10px; line-height: 1.6; margin-top: 10px; }
+.rtpi { border: 1px solid #262626; border-left-width: 3px; background: #171717; padding: 6px 9px; cursor: grab; }
+.rtpi:hover { border-color: var(--acc-dim); }
+.rtpi b { display: block; color: var(--fg); font-weight: 500; font-size: 11px; }
+.rtpi span { display: block; color: #5a5a5a; font-size: 10px; line-height: 1.5; margin-top: 3px; }
+.rtpi.g-tell { border-left-color: #b8892e; } .rtpi.g-pages { border-left-color: #3d6a9e; } .rtpi.g-ai { border-left-color: #8e56a4; } .rtpi.g-flow { border-left-color: #9e4343; }
+.rtcv { flex: 1; position: relative; overflow: hidden; background-color: #0f0f0f; background-image: radial-gradient(#242424 1px, transparent 1px); background-size: 22px 22px; }
+.rtcv.pan { cursor: grabbing; }
+.rtcv .zoom { position: absolute; right: 10px; bottom: 8px; color: #444; font-size: 10px; pointer-events: none; }
+.rtw { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.rtw svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.rtw path { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.rtw path.x { stroke: #e6e6e6; }
+.rtw path.t { stroke: #e07ad6; }
+.rtw path.tmp { stroke-dasharray: 6 5; opacity: .8; }
+.rn { position: absolute; width: 236px; background: rgba(23,23,23,.97); border: 1px solid #333; border-radius: 6px; box-shadow: 0 8px 22px rgba(0,0,0,.5); font-size: 11px; }
+.rn.sel { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc-dim), 0 8px 22px rgba(0,0,0,.5); }
+.rn.bad { border-color: var(--bad); }
+.rnh { padding: 6px 9px; border-radius: 5px 5px 0 0; color: #f2f2f2; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: grab; background: linear-gradient(90deg, #444, #262626); }
+.rn.g-pages .rnh { background: linear-gradient(90deg, #2d4f78, #1c2633); }
+.rn.g-ai .rnh { background: linear-gradient(90deg, #66407a, #2a1f33); }
+.rn.g-tell .rnh { background: linear-gradient(90deg, #7a5a1e, #2e2516); }
+.rn.g-flow .rnh { background: linear-gradient(90deg, #7a3030, #2e1d1d); }
+.rn.t-start .rnh { background: linear-gradient(90deg, #8a2a2a, #3a1c1c); }
+.rnh span { flex: 1; }
+.rnh .x { flex: none; color: #bbb; font-weight: 400; cursor: pointer; padding: 0 2px; }
+.rnh .x:hover { color: var(--bad); }
+.rnp { padding: 6px 0 2px; }
+.rnr { display: flex; justify-content: space-between; align-items: center; min-height: 21px; }
+.pin { display: flex; align-items: center; gap: 6px; color: #9a9a9a; font-size: 10px; padding: 0 7px; }
+.pd { width: 12px; height: 12px; flex: none; cursor: crosshair; }
+.pd.x { clip-path: polygon(0 0, 55% 0, 100% 50%, 55% 100%, 0 100%); background: #5a5a5a; }
+.pd.x.on { background: #eaeaea; }
+.pd.t { border-radius: 50%; border: 2px solid #e07ad6; }
+.pd.t.on { background: #e07ad6; }
+.pd:hover, .pd.hot { filter: brightness(1.5); transform: scale(1.2); }
+.rnb { padding: 4px 9px 9px; display: flex; flex-direction: column; gap: 6px; }
+.rnb input[type=text], .rnb input[type=number], .rnb textarea, .rnb select { width: 100%; background: #0e0e0e; border: 1px solid #2c2c2c; color: var(--fg); font: 11px Consolas, monospace; padding: 5px 7px; outline: 0; user-select: text; }
+.rnb textarea { min-height: 58px; resize: vertical; line-height: 1.45; }
+.rnb input:focus, .rnb textarea:focus, .rnb select:focus { border-color: var(--acc-dim); }
+.rnb .hint { color: #5a5a5a; font-size: 10px; line-height: 1.5; }
+.rnb label { color: var(--mid); display: flex; gap: 6px; align-items: center; }
+.rtpk { display: flex; align-items: center; gap: 6px; }
+.rtpk .l { flex: 1; min-width: 0; color: var(--acc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rtpk .l.none { color: #666; }
+.rtghost { position: fixed; z-index: 9; pointer-events: none; padding: 6px 10px; background: #1d1d1d; border: 1px solid var(--acc-dim); color: var(--fg); font-size: 11px; opacity: .9; }
+#rpick { display: none; position: absolute; left: 0; right: 0; top: 0; height: 51px; z-index: 3; background: #151515; border-bottom: 1px solid var(--acc-dim); align-items: center; gap: 10px; padding: 0 14px; font-size: 11px; color: var(--mid); }
+#ai.picking #rpick { display: flex; }
+#rpick b { color: var(--acc); letter-spacing: .12em; text-transform: uppercase; font-size: 10px; white-space: nowrap; }
+#rpick .what { white-space: nowrap; }
+#rpick input { flex: 1; min-width: 140px; background: #0f0f0f; border: 1px solid #2c2c2c; color: var(--fg); font: 11px Consolas, monospace; padding: 5px 8px; outline: 0; }
+#rpick .seg { display: flex; }
+#rpick .seg button.on { border-color: var(--acc); color: var(--acc); }
+#aipg { flex: none; align-self: stretch; padding: 0 10px; font-size: 10px; color: var(--dim); border: 1px solid #2a2a2a; background: transparent; cursor: pointer; }
+#aipg:hover { color: var(--fg); }
+#aipg.on { color: var(--acc); border-color: var(--acc-dim); background: color-mix(in srgb, var(--acc) 10%, transparent); }
 #aiwork { display: none; padding: 0 18px 8px; color: var(--acc); font-size: 11px; }
 #ai.busy #aiwork { display: block; animation: aipulse 1.6s ease-in-out infinite; }
 #aikeyrow { display: none; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid #1f1f1f; color: var(--dim); font-size: 11px; }
@@ -765,7 +872,7 @@ body.noscs .hp .scs { display: none; }
     <div class="ctl"><button class="run" id="def-btn">make default</button></div></div>
   <div class="row" id="r-scs"><div><div class="name">new-tab shortcuts</div><div class="desc">site tiles under the search box on new tabs.</div></div><div class="sw" id="sw-scs"></div></div>
   <div class="sec">IMPORT</div>
-  <div class="row"><div><div class="name">import from another browser</div><div class="desc" id="imp-desc">brings over everything it can: bookmarks, new-tab shortcuts, history, open tabs (asleep, in a free workspace) and your search engine.<br>it can stay open; nothing in it is changed. passwords and sign-ins stay where they are.</div></div>
+  <div class="row"><div><div class="name">import from another browser</div><div class="desc" id="imp-desc">brings over everything it can: bookmarks, new-tab shortcuts, history, open tabs (asleep, in a free workspace) and your search engine.</div></div>
     <div class="ctl imp-list" id="imp-list"></div></div>
   <div class="sec" id="keys-sec">KEYBOARD SHORTCUTS</div>
   <div class="keylist" id="keylist"></div>
@@ -795,12 +902,13 @@ body.noscs .hp .scs { display: none; }
   <div id="omlist"></div>
   <div class="oft"><span><b>enter</b> open</span><span><b>shift+enter</b> new tab</span><span><b>↑↓</b> choose</span><span><b>esc</b> close</span></div>
 </div></div>
-<div id="ai" class="ovl" tabindex="-1"><div id="aibox">
-  <div id="aihd"><b>✳ AI</b><span id="aisub"></span><span class="sp"></span><select id="aimodel" title="model"></select><button id="ainew" title="clear the chat and start over">new chat</button><button id="aiclose" title="close (ctrl+` or esc) · the AI keeps working">✕</button></div>
+<div id="ai" class="ovl" tabindex="-1"><div id="rpick"></div><div id="aibox">
+  <div id="aihd"><b>✳ AI</b><span id="aitabs"><span data-t="chat" class="on">chat</span><span data-t="routes">routes<i></i></span></span><span id="aisub"></span><span class="sp"></span><select id="aimodel" title="model"></select><button id="ainew" title="clear the chat and start over">new chat</button><button id="aiclose" title="close (ctrl+` or esc) · the AI keeps working">✕</button></div>
+  <div id="rt"></div>
   <div id="ailog"></div>
   <div id="aiwork"></div>
   <div id="aisetup"><div class="t"></div><div class="bar"><b></b></div><button id="aisetupgo" class="pri">set up the free AI</button></div>
-  <div id="aiin"><textarea id="aiq" rows="1" placeholder="ask the AI to do something with the tabs in this workspace…" spellcheck="false"></textarea><button id="aistop">stop</button><button id="aigo" class="pri">send</button></div>
+  <div id="aiin"><button id="aipg" title="ask about the page in the focused pane">this page</button><textarea id="aiq" rows="1" placeholder="ask anything…" spellcheck="false"></textarea><button id="aistop">stop</button><button id="aigo" class="pri">send</button></div>
   <div class="pft">enter send · shift+enter new line · esc close · ctrl+` toggle · the AI keeps working while this is closed</div>
 </div></div>
 <div id="tp" class="ovl" tabindex="-1"><div id="tpbox"><div class="tphd">pull a tab here</div><div id="tplist"></div><div class="tpft">click · 1‥9 · enter · esc</div></div></div>
@@ -2828,8 +2936,12 @@ function aiSend() {
   const q = $('#aiq'), v = q.value.trim();
   if (!v) return;
   q.value = ''; q.style.height = '';
-  send('aisend', v);
+  send('aisend', aiPage ? { q: v, page: true } : v);
 }
+// "this page": the question is about the focused pane's page (stays on until switched off).
+let aiPage = false;
+const setAiPage = (on) => { aiPage = on; $('#aipg').classList.toggle('on', on); $('#aiq').placeholder = on ? 'ask about this page…' : 'ask anything…'; };
+$('#aipg').onclick = () => { setAiPage(!aiPage); $('#aiq').focus(); };
 $('#aiq').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { aiSend(); e.preventDefault(); }
   else if (e.key === 'Escape') { closeAi(); e.preventDefault(); e.stopPropagation(); }
@@ -2842,7 +2954,480 @@ $('#aisetupgo').onclick = () => send('aisetup');
 $('#aimodel').onchange = () => send('aimodel', $('#aimodel').value);
 $('#aiclose').onclick = closeAi;
 $('#aibtn').onclick = () => aiOn ? closeAi() : send('claude', true);
-$('#ai').addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeAi(); e.preventDefault(); } });
+$('#ai').addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  e.preventDefault();
+  // Picking: esc stops picking. In the route editor esc does nothing (no losing work by accident).
+  if (RS.picker) { send('routepickcancel'); return; }
+  if (aiTab === 'routes' && rtView === 'edit') return;
+  closeAi();
+});
+// ── AI routes (ctrl+` → routes): routines built as a node graph, saved, and run by ULTRA in the
+// background (routes.rs), at most 5 going at once. The graph is turned into steps on save: the
+// white flow wires set the order, pink wires carry an AI answer into a later node. ──
+let aiTab = 'chat', RS = { list: [], runs: [], max: 5, picker: null }, RSat = Date.now(), rtView = 'home', rtEd = null, rtRes = 0, rtPickFor = 0;
+const RT_TYPES = {
+  start: { t: 'Start', g: 'flow', ins: [], outs: [['out', 'x', 'run']], d: '' },
+  open: { t: 'Open page', g: 'pages', ins: [['in', 'x', '']], outs: [['out', 'x', '']], d: '' },
+  click: { t: 'Click', g: 'pages', ins: [['in', 'x', '']], outs: [['out', 'x', '']], d: '' },
+  each: { t: 'Click every match', g: 'pages', ins: [['in', 'x', '']], outs: [['out', 'x', 'each item']], d: 'loops over a list' },
+  type: { t: 'Type', g: 'pages', ins: [['in', 'x', ''], ['text', 't', 'text']], outs: [['out', 'x', '']], d: '' },
+  key: { t: 'Press key', g: 'pages', ins: [['in', 'x', '']], outs: [['out', 'x', '']], d: '' },
+  scroll: { t: 'Scroll', g: 'pages', ins: [['in', 'x', '']], outs: [['out', 'x', '']], d: '' },
+  read: { t: 'Read + ask AI', g: 'ai', ins: [['in', 'x', ''], ['ctx', 't', 'context']], outs: [['out', 'x', ''], ['ans', 't', 'answer']], d: 'AI reads an area' },
+  last: { t: "Last run's answer", g: 'ai', ins: [], outs: [['ans', 't', 'answer']], d: 'what the last run found' },
+  wait: { t: 'Wait', g: 'flow', ins: [['in', 'x', '']], outs: [['out', 'x', '']], d: '' },
+  notify: { t: 'Notify me', g: 'tell', ins: [['in', 'x', ''], ['text', 't', 'message']], outs: [['out', 'x', '']], d: 'sends you a notification' },
+};
+// Nodes change size (a prompt box dragged taller): the wires follow.
+const rtRO = new ResizeObserver(() => { if (rtEd && $('#rtsvg')) rtDraw(); });
+const RT_EVERY = [[0, 'once'], [5, 'every 5 min'], [15, 'every 15 min'], [30, 'every 30 min'], [60, 'every hour'], [180, 'every 3 hours'], [720, 'every 12 hours'], [1440, 'every day']];
+const RT_KEYS = ['Enter', 'Tab', 'Escape', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Space'];
+const rtEvery = (m) => (RT_EVERY.find((e) => e[0] === m) || [0, m ? `every ${m} min` : 'once'])[1];
+const rtAgo = (t) => { const s = Math.max(0, Date.now() / 1000 - t); return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`; };
+const rtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function setAiTab(t) {
+  aiTab = t;
+  $('#ai').classList.toggle('routes', t === 'routes');
+  for (const el of $('#aitabs').children) el.classList.toggle('on', el.dataset.t === t);
+  if (t === 'routes') { $('#aitabs [data-t=routes]').classList.remove('news'); send('routesget'); drawRt(); }
+  else setTimeout(() => AI.key && $('#aiq').focus(), 0);
+}
+$('#aitabs').onclick = (e) => { const t = e.target.closest('[data-t]'); if (t) setAiTab(t.dataset.t); };
+ultra.routesState = (st) => {
+  RS = st; RSat = Date.now();
+  $('#ai').classList.toggle('picking', !!st.picker);
+  drawPick();
+  const going = (st.runs || []).length;
+  setText($('#aitabs [data-t=routes]').firstChild, going ? `routes · ${going}` : 'routes');
+  // A route made in the editor got its id: adopt it (and run it, for "test run").
+  if (rtEd && rtEd.adopt) {
+    const id = (st.list || []).map((r) => r.id).filter((i) => !rtEd.adopt.has(i)).sort((a, b) => b - a)[0];
+    if (id) { rtEd.id = id; const run = rtEd.runAfter; rtEd.adopt = null; rtEd.runAfter = false; if (run) send('routerun', id); }
+  }
+  if (aiOn && aiTab === 'routes' && rtView !== 'edit') drawRt();
+  else if (rtView === 'edit') drawEdStatus();
+};
+ultra.routeNews = () => { if (!(aiOn && aiTab === 'routes')) { $('#aitabs [data-t=routes]').classList.add('news'); $('#aibtn').classList.add('unread'); } };
+setInterval(() => { if (aiOn && aiTab === 'routes' && rtView === 'home' && (RS.runs || []).some((r) => !r.busy)) drawRt(); }, 1000);
+const rtRoute = (id) => (RS.list || []).find((r) => r.id === id);
+const rtRun = (id) => (RS.runs || []).find((r) => r.route === id);
+function drawRt() {
+  const box = $('#rt');
+  if (rtView === 'edit') return;
+  if (rtView === 'results') { drawResults(box); return; }
+  const runs = RS.runs || [], list = RS.list || [], wait = (Date.now() - RSat) / 1000;
+  const card = (run) => {
+    const r = rtRoute(run.route) || { name: '?', steps: [] };
+    const last = (run.log || []).slice(-3).join('\n');
+    const st = run.busy
+      ? `step ${Math.min(run.step + 1, run.of)} of ${run.of}${run.item ? ` · item ${run.item[0]} of ${run.item[1]}` : ''}${run.ai ? ' · asking the AI…' : ''}`
+      : `next run in ${rtClock(Math.max(0, (run.next || 0) - wait))} · ${rtEvery(r.every)}`;
+    const pct = run.busy && run.of ? Math.round((run.step / run.of) * 100) : 0;
+    return `<div class="rtc${run.busy ? ' busy' : ''}"><div class="nm"><i></i>${esc(r.name)}</div><div class="st">${esc(st)}</div>` +
+      `<div class="pb"><b style="width:${pct}%"></b></div><div class="lg">${esc(last || (r.history && r.history.length ? 'last: ' + r.history[r.history.length - 1].text.slice(0, 160) : 'waiting to start…'))}</div>` +
+      `<div class="rtbt">${run.busy ? '' : `<button data-a="run" data-id="${r.id}">run now</button>`}<button data-a="results" data-id="${r.id}">results</button><button data-a="off" data-id="${r.id}">stop</button></div></div>`;
+  };
+  const row = (r) => {
+    const run = rtRun(r.id), h = (r.history || [])[r.history.length - 1];
+    const meta = `${r.steps.length} step${r.steps.length === 1 ? '' : 's'} · ${rtEvery(r.every)}${r.notify ? ' · tells you when it changes' : ''}` +
+      (h ? ` · last run ${rtAgo(h.at)}: <span class="${h.ok ? 'ok' : 'bad'}">${h.ok ? (h.changed ? 'changed' : 'ok') : 'failed'}</span>` : ' · never run');
+    return `<div class="rtr${run ? ' on' : ''}"><div class="info"><div class="nm">${esc(r.name)}</div><div class="mt">${meta}</div></div><div class="rtbt">` +
+      (run ? `<button data-a="off" data-id="${r.id}">stop</button>` : `<button class="pri" data-a="on" data-id="${r.id}">${r.every ? 'start' : 'run'}</button>`) +
+      `${r.every && !run ? `<button data-a="run" data-id="${r.id}" title="one run now, without starting the loop">run once</button>` : ''}<button data-a="edit" data-id="${r.id}">edit</button><button data-a="results" data-id="${r.id}">results</button><button data-a="del" data-id="${r.id}">delete</button></div></div>`;
+  };
+  setHTML(box, `<div class="rtscroll">` +
+    `<div class="rth"><b>going</b><span>${runs.length} of ${RS.max || 5}</span><span class="sp"></span><button class="pri" data-a="new">+ new route</button></div>` +
+    (runs.length ? `<div class="rtgo">${runs.map(card).join('')}</div>` : '<div class="rtempty">nothing going</div>') +
+    `<div class="rth"><b>saved routes</b><span>${list.length}</span></div>` +
+    (list.length ? list.map(row).join('') : '<div class="rtempty">no routes yet</div>') +
+    (RS.ready ? '' : '<div class="rtempty">set up the AI in the chat tab to use read steps</div>') +
+    `</div>`);
+}
+function drawResults(box) {
+  const r = rtRoute(rtRes);
+  if (!r) { rtView = 'home'; drawRt(); return; }
+  const h = (r.history || []).slice().reverse();
+  setHTML(box, `<div class="rtscroll"><div class="rth"><b>results</b><span>${esc(r.name)}</span><span class="sp"></span>` +
+    `<button data-a="run" data-id="${r.id}">run now</button><button data-a="clear" data-id="${r.id}">clear</button><button data-a="home">‹ back</button></div>` +
+    (h.length ? h.map((x) => `<div class="rtrun ${x.ok ? 'ok' : 'bad'}"><div class="h">${new Date(x.at * 1000).toLocaleString()} · ${x.secs}s${x.changed ? ' · <em>changed</em>' : ''}${x.ok ? '' : ' · failed'}</div><pre>${esc(x.text)}</pre></div>`).join('')
+      : '<div class="rtempty">no runs yet.</div>') + '</div>');
+}
+$('#rt').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-a]'); if (!b || rtView === 'edit') return;
+  const id = +b.dataset.id, a = b.dataset.a;
+  if (a === 'new') rtOpenEditor(null);
+  else if (a === 'edit') rtOpenEditor(rtRoute(id));
+  else if (a === 'on') send('routeon', id);
+  else if (a === 'run') send('routerun', id);
+  else if (a === 'off') send('routeoff', id);
+  else if (a === 'results') { rtRes = id; rtView = 'results'; drawRt(); }
+  else if (a === 'home') { rtView = 'home'; drawRt(); }
+  else if (a === 'clear') send('routeclear', id);
+  else if (a === 'del') { const r = rtRoute(id); if (r && confirm(`Delete the route "${r.name}"?`)) send('routedelete', id); }
+});
+
+// ── the node editor ──
+function rtGraphFromSteps(steps) {
+  const g = { nodes: [{ id: 1, type: 'start', x: 40, y: 140, f: {} }], wires: [], next: 2 };
+  let prev = 1, reads = [];
+  steps.forEach((st, i) => {
+    const type = st.kind === 'click' && st.each ? 'each' : st.kind;
+    const id = g.next++, f = { url: st.url, target: st.target, prompt: st.prompt, text: st.text, enter: st.enter, key: st.key, secs: st.secs, dir: st.dir, changed: st.changed };
+    g.nodes.push({ id, type, x: 40 + (i + 1) * 270, y: 110 + (i % 2) * 40, f });
+    g.wires.push({ from: [prev, 'out'], to: [id, 'in'] });
+    if (type === 'read') reads.push(id);
+    prev = id;
+  });
+  return g;
+}
+function rtOpenEditor(r) {
+  const g = r && r.graph && r.graph.nodes ? JSON.parse(JSON.stringify(r.graph)) : r ? rtGraphFromSteps(r.steps || []) : {
+    nodes: [{ id: 1, type: 'start', x: 50, y: 150, f: {} }, { id: 2, type: 'open', x: 330, y: 150, f: { url: '' } }], wires: [{ from: [1, 'out'], to: [2, 'in'] }], next: 3,
+  };
+  g.next = Math.max(g.next || 0, ...g.nodes.map((n) => n.id + 1));
+  rtEd = { id: r ? r.id : 0, name: r ? r.name : '', every: r ? r.every : 60, notify: r ? !!r.notify : true, g, view: { x: 0, y: 0, z: 1 }, sel: 0, dirty: false, adopt: null };
+  rtView = 'edit';
+  const box = $('#rt');
+  box.innerHTML = `<div class="rte"><div class="rtebar"><input type="text" id="rtname" placeholder="name this route" maxlength="80" spellcheck="false">` +
+    `<select id="rtevery">${RT_EVERY.map(([m, l]) => `<option value="${m}">${l}</option>`).join('')}</select>` +
+    `<label><input type="checkbox" id="rtnotify"> tell me when the answer changes</label><span class="msg" id="rtmsg"></span>` +
+    `<button id="rttest" title="save, then run it once now">test run</button><button class="pri" id="rtsave">save</button><button id="rtdone">‹ back</button></div>` +
+    `<div class="rtemain"><div class="rtpal" id="rtpal"></div><div class="rtcv" id="rtcv"><div class="rtw" id="rtw"><svg id="rtsvg"></svg></div><div class="zoom" id="rtzoom"></div></div></div></div>`;
+  $('#rtname').value = rtEd.name; $('#rtevery').value = String(rtEd.every); $('#rtnotify').checked = rtEd.notify;
+  const groups = [['pages', 'on the page'], ['ai', 'ai'], ['tell', 'tell you'], ['flow', 'flow']];
+  $('#rtpal').innerHTML = groups.map(([g, l]) => `<div class="g">${l}</div>` + Object.entries(RT_TYPES).filter(([k, t]) => t.g === g && k !== 'start').map(([k, t]) =>
+    `<div class="rtpi g-${t.g}" data-type="${k}"><b>${esc(t.t)}</b>${t.d ? `<span>${esc(t.d)}</span>` : ''}</div>`).join('')).join('') +
+    '<div class="tip">drag pin to pin to wire · right-click a pin to unwire · del removes a node</div>';
+  $('#rtname').oninput = () => { rtEd.name = $('#rtname').value; rtEd.dirty = true; };
+  $('#rtevery').onchange = () => { rtEd.every = +$('#rtevery').value; rtEd.dirty = true; };
+  $('#rtnotify').onchange = () => { rtEd.notify = $('#rtnotify').checked; rtEd.dirty = true; };
+  $('#rtsave').onclick = () => rtSave(false);
+  $('#rttest').onclick = () => rtSave(true);
+  $('#rtdone').onclick = () => { if (rtEd.dirty && !confirm('Leave without saving your changes?')) return; rtEd = null; rtView = 'home'; drawRt(); };
+  rtWire();
+  for (const n of g.nodes) rtNodeEl(n);
+  rtApplyView(); rtDraw(); drawEdStatus();
+}
+function rtCompile(g) {
+  const by = new Map(g.nodes.map((n) => [n.id, n]));
+  const out = (id, k) => g.wires.find((w) => w.from[0] === id && w.from[1] === k);
+  const into = (id, k) => g.wires.find((w) => w.to[0] === id && w.to[1] === k);
+  const steps = [], seen = new Set(), readNo = new Map(), errs = [], bad = new Set();
+  const start = g.nodes.find((n) => n.type === 'start');
+  let w = start && out(start.id, 'out');
+  while (w) {
+    const n = by.get(w.to[0]);
+    if (!n) break;
+    if (seen.has(n.id)) { errs.push('the flow loops back on itself: a route repeats on its schedule instead'); bad.add(n.id); break; }
+    seen.add(n.id);
+    const f = n.f || {}, T = RT_TYPES[n.type];
+    const ref = (k) => {
+      const iw = into(n.id, k); if (!iw) return '';
+      const src = by.get(iw.from[0]); if (!src) return '';
+      if (src.type === 'last') return '{{last}}';
+      if (readNo.has(src.id)) return `{{read${readNo.get(src.id)}}}`;
+      errs.push(`"${T.t}" uses an answer from a node that runs after it`); bad.add(n.id); return '';
+    };
+    if (['click', 'each', 'type'].includes(n.type) && !(f.target && f.target.sel)) { errs.push(`"${T.t}" has nothing picked yet`); bad.add(n.id); }
+    if (n.type === 'open' && !String(f.url || '').trim()) { errs.push('an "Open page" node has no address'); bad.add(n.id); }
+    if (n.type === 'open') steps.push({ kind: 'open', url: f.url || '' });
+    else if (n.type === 'click') steps.push({ kind: 'click', target: f.target || null });
+    else if (n.type === 'each') steps.push({ kind: 'click', each: true, target: f.target || null });
+    else if (n.type === 'type') { const r = ref('text'); steps.push({ kind: 'type', target: f.target || null, text: r || f.text || '', enter: !!f.enter }); }
+    else if (n.type === 'key') steps.push({ kind: 'key', key: f.key || 'Enter' });
+    else if (n.type === 'scroll') steps.push({ kind: 'scroll', dir: f.dir || 'down' });
+    else if (n.type === 'wait') steps.push({ kind: 'wait', secs: +f.secs || 2 });
+    else if (n.type === 'notify') {
+      const r = ref('text');
+      if (!r && !String(f.text || '').trim() && !(f.target && f.target.sel)) { errs.push('a "Notify me" node has nothing to say: pick a box, write a message or wire an answer in'); bad.add(n.id); }
+      steps.push({ kind: 'notify', target: f.target && f.target.sel ? f.target : null, text: [f.text || '', r].filter(Boolean).join('\n'), changed: !!f.changed });
+    }
+    else if (n.type === 'read') {
+      const r = ref('ctx');
+      steps.push({ kind: 'read', target: f.target && f.target.sel ? f.target : null, prompt: (f.prompt || '') + (r ? `\n\nUse this too:\n${r}` : '') });
+      readNo.set(n.id, readNo.size + 1);
+    }
+    w = out(n.id, 'out');
+  }
+  const loose = g.nodes.filter((n) => n.type !== 'start' && n.type !== 'last' && !seen.has(n.id)).length;
+  return { steps, errs, bad, loose };
+}
+function drawEdStatus() {
+  if (!rtEd || !$('#rtmsg')) return;
+  const c = rtCompile(rtEd.g), run = rtEd.id && rtRun(rtEd.id);
+  for (const n of rtEd.g.nodes) { const el = rtNode(n.id); if (el) el.classList.toggle('bad', c.bad.has(n.id)); }
+  const m = $('#rtmsg');
+  m.classList.toggle('bad', c.errs.length > 0);
+  setText(m, run && run.busy ? `running · step ${Math.min(run.step + 1, run.of)} of ${run.of}${run.ai ? ' · asking the AI…' : ''} · ${(run.log || []).slice(-1)[0] || ''}`
+    : c.errs.length ? c.errs[0] : !c.steps.length ? 'wire nodes to Start to build the route' :
+      `${c.steps.length} step${c.steps.length === 1 ? '' : 's'}${c.loose ? ` · ${c.loose} node${c.loose === 1 ? ' isn\'t' : 's aren\'t'} wired in (they won't run)` : ''}${rtEd.dirty ? ' · not saved' : ''}`);
+}
+function rtSave(run) {
+  const c = rtCompile(rtEd.g);
+  if (!c.steps.length) { drawEdStatus(); return; }
+  if (c.errs.length && !confirm(`${c.errs[0]}.\n\nSave anyway?`)) return;
+  if (!rtEd.name.trim()) { rtEd.name = 'untitled route'; $('#rtname').value = rtEd.name; }
+  const r = { id: rtEd.id, name: rtEd.name, every: rtEd.every, notify: rtEd.notify, steps: c.steps, graph: rtEd.g };
+  if (!rtEd.id) { rtEd.adopt = new Set((RS.list || []).map((x) => x.id)); rtEd.runAfter = run; }
+  send('routesave', r);
+  if (run && rtEd.id) send('routerun', rtEd.id);
+  rtEd.dirty = false;
+  drawEdStatus();
+}
+const rtNode = (id) => document.querySelector(`#rtw .rn[data-id="${id}"]`);
+function rtFields(n) {
+  const f = n.f || (n.f = {});
+  const pick = (what) => `<div class="rtpk"><span class="l${f.target ? '' : ' none'}" title="${esc(f.target ? f.target.label + ' · ' + f.target.url : '')}">${esc(f.target ? (f.target.label || f.target.tag) : what)}</span><button data-a="pick">${f.target ? 'pick again' : 'pick on page'}</button></div>`;
+  switch (n.type) {
+    case 'start': return '';
+    case 'open': return `<input type="text" data-f="url" placeholder="address, e.g. classroom.google.com" spellcheck="false">`;
+    case 'click': return pick('nothing picked yet');
+    case 'each': return pick('pick one item of the list') + (f.target && f.target.n ? `<div class="hint">${f.target.n} found</div>` : '');
+    case 'type': return pick('pick the box to type into') + `<input type="text" data-f="text" placeholder="text to type (or wire an answer in)" spellcheck="false"><label><input type="checkbox" data-f="enter"> press enter after</label>`;
+    case 'key': return `<select data-f="key">${RT_KEYS.map((k) => `<option>${k}</option>`).join('')}</select>`;
+    case 'scroll': return `<select data-f="dir"><option value="down">down a screen</option><option value="up">up a screen</option><option value="bottom">to the bottom</option><option value="top">to the top</option></select>`;
+    case 'wait': return `<label><input type="number" data-f="secs" min="0" max="600" step="0.5" style="width:80px"> seconds</label>`;
+    case 'read': return pick('the whole page (or pick an area)') + `<textarea data-f="prompt" placeholder="what should the AI do with it? e.g. list new assignments and due dates" spellcheck="false"></textarea>`;
+    case 'notify': return pick('a box on the page (optional)') + `<input type="text" data-f="text" placeholder="message (optional)" spellcheck="false"><label><input type="checkbox" data-f="changed"> only when it's different from last time</label>`;
+    case 'last': return '';
+  }
+  return '';
+}
+function rtNodeEl(n) {
+  const T = RT_TYPES[n.type]; if (!T) return;
+  let el = rtNode(n.id);
+  if (!el) { el = document.createElement('div'); el.className = `rn g-${T.g} t-${n.type}`; el.dataset.id = n.id; $('#rtw').appendChild(el); rtRO.observe(el); }
+  const rows = Math.max(T.ins.length, T.outs.length);
+  let pins = '';
+  for (let i = 0; i < rows; i++) {
+    const a = T.ins[i], b = T.outs[i];
+    pins += `<div class="rnr">${a ? `<span class="pin"><i class="pd ${a[1]}" data-pin="${a[0]}" data-io="in"></i>${esc(a[2])}</span>` : '<span></span>'}` +
+      `${b ? `<span class="pin">${esc(b[2])}<i class="pd ${b[1]}" data-pin="${b[0]}" data-io="out"></i></span>` : '<span></span>'}</div>`;
+  }
+  el.innerHTML = `<div class="rnh"><span>${esc(T.t)}</span>${n.type === 'start' ? '' : '<span class="x" data-a="del" title="delete">×</span>'}</div><div class="rnp">${pins}</div><div class="rnb">${rtFields(n)}</div>`;
+  for (const inp of el.querySelectorAll('[data-f]')) {
+    const k = inp.dataset.f, v = n.f[k];
+    if (inp.type === 'checkbox') inp.checked = !!v;
+    else inp.value = v ?? (k === 'secs' ? 2 : k === 'key' ? 'Enter' : k === 'dir' ? 'down' : '');
+  }
+  el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+  el.classList.toggle('sel', rtEd.sel === n.id);
+}
+function rtApplyView() {
+  const v = rtEd.view;
+  $('#rtw').style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.z})`;
+  setText($('#rtzoom'), Math.round(v.z * 100) + '%');
+}
+function rtPinXY(id, pin, io) {
+  const el = rtNode(id); const pd = el && el.querySelector(`.pd[data-pin="${pin}"][data-io="${io}"]`);
+  if (!pd) return null;
+  const w = $('#rtw').getBoundingClientRect(), r = pd.getBoundingClientRect(), z = rtEd.view.z;
+  return [(r.left + r.width / 2 - w.left) / z, (r.top + r.height / 2 - w.top) / z];
+}
+const rtCurve = (a, b) => { const dx = Math.max(50, Math.abs(b[0] - a[0]) / 2); return `M${a[0]},${a[1]} C${a[0] + dx},${a[1]} ${b[0] - dx},${b[1]} ${b[0]},${b[1]}`; };
+function rtKind(id, pin) { const n = rtEd.g.nodes.find((x) => x.id === id); const T = n && RT_TYPES[n.type]; const p = T && [...T.ins, ...T.outs].find((x) => x[0] === pin); return p ? p[1] : ''; }
+function rtDraw(tmp) {
+  const g = rtEd.g;
+  let h = '';
+  for (const w of g.wires) {
+    const a = rtPinXY(w.from[0], w.from[1], 'out'), b = rtPinXY(w.to[0], w.to[1], 'in');
+    if (a && b) h += `<path class="${rtKind(w.from[0], w.from[1])}" d="${rtCurve(a, b)}"/>`;
+  }
+  if (tmp) h += `<path class="${tmp.k} tmp" d="${rtCurve(tmp.a, tmp.b)}"/>`;
+  $('#rtsvg').innerHTML = h;
+  for (const pd of document.querySelectorAll('#rtw .pd')) {
+    const id = +pd.closest('.rn').dataset.id, pin = pd.dataset.pin, io = pd.dataset.io;
+    pd.classList.toggle('on', g.wires.some((w) => io === 'out' ? w.from[0] === id && w.from[1] === pin : w.to[0] === id && w.to[1] === pin));
+  }
+}
+function rtChanged() { rtEd.dirty = true; drawEdStatus(); }
+function rtAdd(type, x, y) {
+  const n = { id: rtEd.g.next++, type, x: Math.round(x), y: Math.round(y), f: type === 'wait' ? { secs: 2 } : {} };
+  rtEd.g.nodes.push(n);
+  // Dropped with a node selected that has a free flow output: wire it on, the obvious next step.
+  const s = rtEd.g.nodes.find((m) => m.id === rtEd.sel), T = RT_TYPES[type];
+  if (s && T.ins.some((p) => p[0] === 'in') && RT_TYPES[s.type].outs.some((p) => p[0] === 'out') && !rtEd.g.wires.some((w) => w.from[0] === s.id && w.from[1] === 'out')) rtEd.g.wires.push({ from: [s.id, 'out'], to: [n.id, 'in'] });
+  rtEd.sel = n.id;
+  for (const m of rtEd.g.nodes) rtNode(m.id) && rtNode(m.id).classList.toggle('sel', m.id === n.id);
+  rtNodeEl(n); rtDraw(); rtChanged();
+}
+function rtDelete(id) {
+  const n = rtEd.g.nodes.find((x) => x.id === id); if (!n || n.type === 'start') return;
+  rtEd.g.nodes = rtEd.g.nodes.filter((x) => x.id !== id);
+  rtEd.g.wires = rtEd.g.wires.filter((w) => w.from[0] !== id && w.to[0] !== id);
+  const el = rtNode(id); if (el) el.remove();
+  if (rtEd.sel === id) rtEd.sel = 0;
+  rtDraw(); rtChanged();
+}
+function rtConnect(a, b) {
+  // a: [id, pin] of an output, b: [id, pin] of an input, same kind, different nodes.
+  if (a[0] === b[0] || rtKind(a[0], a[1]) !== rtKind(b[0], b[1])) return;
+  const k = rtKind(a[0], a[1]), g = rtEd.g;
+  // A flow output goes to one place; an input that takes an answer takes one answer.
+  if (k === 'x') g.wires = g.wires.filter((w) => !(w.from[0] === a[0] && w.from[1] === a[1]));
+  else g.wires = g.wires.filter((w) => !(w.to[0] === b[0] && w.to[1] === b[1]));
+  g.wires.push({ from: a, to: b });
+  rtDraw(); rtChanged();
+}
+// The previous open page along the flow: where "pick on page" starts.
+function rtUrlBefore(id) {
+  const g = rtEd.g; let cur = id, guard = 0;
+  const self = g.nodes.find((n) => n.id === id);
+  if (self && self.f && self.f.target && self.f.target.url) return self.f.target.url;
+  while (guard++ < 100) {
+    const w = g.wires.find((x) => x.to[0] === cur && x.to[1] === 'in'); if (!w) break;
+    const n = g.nodes.find((x) => x.id === w.from[0]); if (!n) break;
+    if (n.type === 'open' && n.f && n.f.url) return n.f.url;
+    if (n.f && n.f.target && n.f.target.url) return n.f.target.url;
+    cur = n.id;
+  }
+  return '';
+}
+function rtWire() {
+  const cv = $('#rtcv'), wd = $('#rtw');
+  const toWorld = (cx, cy) => { const r = cv.getBoundingClientRect(), v = rtEd.view; return [(cx - r.left - v.x) / v.z, (cy - r.top - v.y) / v.z]; };
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const pd = e.target.closest('.pd');
+    if (pd) {
+      // Drag a wire out of a pin (either end).
+      e.preventDefault();
+      const id = +pd.closest('.rn').dataset.id, pin = pd.dataset.pin, io = pd.dataset.io, k = pd.classList.contains('x') ? 'x' : 't';
+      const start = rtPinXY(id, pin, io);
+      const move = (ev) => { const p = toWorld(ev.clientX, ev.clientY); rtDraw({ k, a: io === 'out' ? start : p, b: io === 'out' ? p : start }); };
+      const up = (ev) => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+        const t = document.elementFromPoint(ev.clientX, ev.clientY), tp = t && t.closest && t.closest('#rtw .pd');
+        if (tp && tp.dataset.io !== io) {
+          const tid = +tp.closest('.rn').dataset.id, tpin = tp.dataset.pin;
+          if (io === 'out') rtConnect([id, pin], [tid, tpin]); else rtConnect([tid, tpin], [id, pin]);
+        }
+        rtDraw();
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+      return;
+    }
+    const nodeEl = e.target.closest('.rn');
+    if (nodeEl) {
+      const id = +nodeEl.dataset.id;
+      if (rtEd.sel !== id) { rtEd.sel = id; for (const el of wd.querySelectorAll('.rn')) el.classList.toggle('sel', +el.dataset.id === id); }
+      if (!e.target.closest('.rnh') || e.target.closest('[data-a]')) return;
+      // Drag a node by its title.
+      e.preventDefault();
+      const n = rtEd.g.nodes.find((x) => x.id === id), sx = e.clientX, sy = e.clientY, ox = n.x, oy = n.y;
+      const move = (ev) => { n.x = Math.round(ox + (ev.clientX - sx) / rtEd.view.z); n.y = Math.round(oy + (ev.clientY - sy) / rtEd.view.z); nodeEl.style.left = n.x + 'px'; nodeEl.style.top = n.y + 'px'; rtDraw(); };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); if (n.x !== ox || n.y !== oy) rtChanged(); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+      return;
+    }
+    // Drag the background to move around.
+    rtEd.sel = 0; for (const el of wd.querySelectorAll('.rn.sel')) el.classList.remove('sel');
+    if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#rtw')) document.activeElement.blur();
+    const sx = e.clientX, sy = e.clientY, ox = rtEd.view.x, oy = rtEd.view.y;
+    cv.classList.add('pan');
+    const move = (ev) => { rtEd.view.x = ox + ev.clientX - sx; rtEd.view.y = oy + ev.clientY - sy; rtApplyView(); };
+    const up = () => { cv.classList.remove('pan'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  });
+  cv.addEventListener('wheel', (e) => {
+    if (e.target.closest('textarea') && e.target.closest('textarea').scrollHeight > e.target.closest('textarea').clientHeight) return;
+    e.preventDefault();
+    const v = rtEd.view, r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const z = Math.min(1.6, Math.max(0.35, v.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)));
+    v.x = mx - ((mx - v.x) * z) / v.z; v.y = my - ((my - v.y) * z) / v.z; v.z = z;
+    rtApplyView(); rtDraw();
+  }, { passive: false });
+  // Right-click (or alt-click) a pin: unwire it.
+  cv.addEventListener('contextmenu', (e) => {
+    const pd = e.target.closest('.pd'); if (!pd) return;
+    e.preventDefault();
+    const id = +pd.closest('.rn').dataset.id, pin = pd.dataset.pin, io = pd.dataset.io;
+    rtEd.g.wires = rtEd.g.wires.filter((w) => !(io === 'out' ? w.from[0] === id && w.from[1] === pin : w.to[0] === id && w.to[1] === pin));
+    rtDraw(); rtChanged();
+  });
+  wd.addEventListener('click', (e) => {
+    if (e.altKey && e.target.closest('.pd')) { e.target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: e.clientX, clientY: e.clientY })); return; }
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const id = +b.closest('.rn').dataset.id;
+    if (b.dataset.a === 'del') rtDelete(id);
+    else if (b.dataset.a === 'pick') {
+      const n = rtEd.g.nodes.find((x) => x.id === id);
+      rtPickFor = id;
+      send('routepick', { url: rtUrlBefore(id) || '', kind: n.type === 'read' || n.type === 'notify' ? 'read' : n.type === 'type' ? 'type' : 'click' });
+    }
+  });
+  const edit = (e) => {
+    const inp = e.target.closest('[data-f]'); if (!inp) return;
+    const n = rtEd.g.nodes.find((x) => x.id === +inp.closest('.rn').dataset.id); if (!n) return;
+    n.f[inp.dataset.f] = inp.type === 'checkbox' ? inp.checked : inp.type === 'number' ? +inp.value : inp.value;
+    rtChanged();
+    if (inp.tagName === 'TEXTAREA') rtDraw();
+  };
+  wd.addEventListener('input', edit); wd.addEventListener('change', edit);
+  wd.addEventListener('keydown', (e) => e.stopPropagation());
+  // The palette: drag a node type onto the canvas, or click it to add one in view.
+  $('#rtpal').addEventListener('pointerdown', (e) => {
+    const it = e.target.closest('.rtpi'); if (!it || e.button !== 0) return;
+    e.preventDefault();
+    const type = it.dataset.type, sx = e.clientX, sy = e.clientY;
+    let ghost = null;
+    const move = (ev) => {
+      if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+      if (!ghost) { ghost = document.createElement('div'); ghost.className = 'rtghost'; ghost.textContent = RT_TYPES[type].t; document.body.appendChild(ghost); }
+      ghost.style.left = ev.clientX + 8 + 'px'; ghost.style.top = ev.clientY + 8 + 'px';
+    };
+    const up = (ev) => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      const r = cv.getBoundingClientRect();
+      if (ghost) {
+        ghost.remove();
+        if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) { const [x, y] = toWorld(ev.clientX, ev.clientY); rtAdd(type, x - 20, y - 14); }
+      } else {
+        // A click: next to the selected node, or in the middle of the view.
+        const s = rtEd.g.nodes.find((n) => n.id === rtEd.sel);
+        if (s) rtAdd(type, s.x + 270, s.y); else { const [x, y] = toWorld(r.left + r.width / 2, r.top + r.height / 2); rtAdd(type, x - 118, y - 60); }
+      }
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  });
+}
+document.addEventListener('keydown', (e) => {
+  if (!(aiOn && aiTab === 'routes' && rtView === 'edit' && rtEd)) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && rtEd.sel && !(e.target.closest && e.target.closest('input,textarea,select'))) { rtDelete(rtEd.sel); e.preventDefault(); }
+}, true);
+// The picker: the page shows under this strip; the person picks there.
+function drawPick() {
+  const p = RS.picker, box = $('#rpick');
+  if (!p) { if (box.innerHTML) box.innerHTML = ''; return; }
+  const what = p.mode === 'browse' ? 'browse: sign in or go to the right page, then switch back to pick'
+    : p.kind === 'read' ? 'click the area the AI should read (↑ bigger · ↓ smaller)' : p.kind === 'type' ? 'click the box to type into' : 'click what the bot should click';
+  if (!box.innerHTML) {
+    box.innerHTML = `<b>pick on page</b><span class="what"></span><span class="seg"><button data-m="pick">pick</button><button data-m="browse">browse</button></span>` +
+      `<button data-a="back" title="back">‹</button><input id="rpu" spellcheck="false" autocomplete="off"><button data-a="go">go</button><button data-a="cancel">cancel</button>`;
+    $('#rpu').value = p.url || '';
+    $('#rpu').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') send('routepickgo', $('#rpu').value); });
+  }
+  setText(box.querySelector('.what'), what);
+  for (const b of box.querySelectorAll('[data-m]')) b.classList.toggle('on', b.dataset.m === p.mode);
+}
+$('#rpick').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.m) send('routepickmode', b.dataset.m);
+  else if (b.dataset.a === 'back') send('routepickback');
+  else if (b.dataset.a === 'go') send('routepickgo', $('#rpu').value);
+  else if (b.dataset.a === 'cancel') send('routepickcancel');
+});
+// For the live tests (tools/bench).
+window.__rt = { get RS() { return RS; }, get ed() { return rtEd; }, setAiTab, rtOpenEditor, rtAdd, rtConnect, rtSave, rtCompile };
+ultra.routePickUrl = (u) => { const i = $('#rpu'); if (i && document.activeElement !== i) i.value = u; };
+ultra.routePicked = (t, sample) => {
+  if (!rtEd) return;
+  const n = rtEd.g.nodes.find((x) => x.id === rtPickFor); if (!n) return;
+  n.f.target = t; n.f.sample = sample;
+  rtNodeEl(n); rtDraw(); rtChanged();
+};
+
 
 // ── shortcuts while the chrome has focus ──
 document.addEventListener('keydown', (e) => {
@@ -2859,7 +3444,7 @@ document.addEventListener('keydown', (e) => {
   else if (c && e.altKey && !e.shiftKey && (code === 'Digit0' || code === 'Numpad0')) { m = 'ws'; a = 9; }
   else if (c && e.altKey && code === 'KeyL') m = 'lock';
   else if (e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && code === 'Backquote') { if (aiOn) closeAi(); else send('claude', true); e.preventDefault(); return; }
-  else if (k === 'escape' && aiOn) { closeAi(); e.preventDefault(); return; }
+  else if (k === 'escape' && aiOn) { if (!RS.picker && !(aiTab === 'routes' && rtView === 'edit')) closeAi(); e.preventDefault(); return; }
   else if (c && e.shiftKey && code === 'KeyE') m = 'mvnew';
   else if (c && e.shiftKey && code === 'KeyW') m = 'closeat';
   else if (c && e.shiftKey && code === 'KeyB') m = 'find';

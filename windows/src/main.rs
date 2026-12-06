@@ -33,6 +33,8 @@ mod agent;
 mod localai;
 mod stats;
 mod vibe;
+mod routes;
+mod ext;
 
 use std::{
     cell::Cell,
@@ -211,6 +213,16 @@ enum UserEvent {
     AiSetup(Value),
     /// Vibe mode search results (vibe.rs).
     Vibe(Value),
+    /// A route step's script answered: (page slot, seq, JSON) (routes.rs).
+    RouteJs(u64, u64, String),
+    /// A route's read step: the AI's answer (page slot, seq).
+    RouteAi(u64, u64, Result<String, String>),
+    /// Right-click → "Watch this" at (x, y) in a page (routes.rs).
+    RouteWatch(u64, i32, i32),
+    /// What was at that spot (JSON).
+    RouteWatched(String),
+    /// Browser extensions: added, removed, the list, or an error (ext.rs).
+    Ext(Value),
 }
 
 /// A closed tab, remembered so ctrl+shift+t can put it back: its page, workspace, place in
@@ -544,6 +556,8 @@ struct App {
     snapping: bool,
     /// The AI chat and the run in progress (agent.rs).
     agent: agent::Agent,
+    /// AI routes: saved routines and the ones going (routes.rs).
+    routes: routes::Routes,
     /// A text box in ULTRA's own UI has the keyboard (hover-to-focus must not take it away).
     ui_typing: bool,
     coffee: bool,
@@ -1151,6 +1165,7 @@ impl App {
             .with_focused(false)
             .with_background_color((20, 20, 20, 255))
             .with_devtools(true)
+            .with_browser_extensions_enabled(true)
             // Private tabs use WebView2's InPrivate profile: nothing reaches disk.
             .with_incognito(private)
             .with_additional_browser_args(browser_args())
@@ -1199,6 +1214,7 @@ impl App {
             Ok(v) => {
                 watch_failures(&v, self.proxy.clone(), slot);
                 watch_fullscreen(&v, self.proxy.clone(), slot);
+                routes::watch_menu(&v, self.proxy.clone(), slot);
                 watch_keys(&v, self.proxy.clone(), slot);
                 watch_downloads(&v, self.proxy.clone(), slot);
                 blocker::install(&v, slot, self.shields.clone(), self.block_on.clone());
@@ -1447,6 +1463,7 @@ impl App {
                 None => break,
             }
         }
+        self.routes_layout();
         self.sync();
     }
 
@@ -3516,6 +3533,8 @@ impl App {
                 self.pull_at.set(None);
             }
             "aisend" | "aistop" | "ainew" | "aisetup" | "aimodel" | "aistate" => self.agent_cmd(cmd, arg),
+            c if c.starts_with("route") => self.route_cmd(c, arg),
+            "extlist" | "extadd" | "extaddpath" | "extremove" | "extopen" => self.ext_cmd(cmd, arg),
             "overview" | "settings" | "palette" | "urlpanel" | "downloads" | "vibepanel" | "tabsearch" | "omnibar" | "layouts" | "claude" => {
                 // These panels cover the content area, so pages are hidden while open.
                 let on = arg.as_bool().unwrap_or(!self.overlay);
@@ -4090,6 +4109,7 @@ impl App {
                 }
                 self.send_bg_image();
                 self.agent_autostart();
+                self.routes_start();
                 let stations: Vec<&str> = vibe::STATIONS.iter().map(|(n, _)| *n).collect();
                 let _ = self.ui.evaluate_script(&format!(
                     "ultra.vibe({})",
@@ -4234,7 +4254,12 @@ impl App {
             // A shortcut caught natively in a page's webview (a real keypress), or a message the
             // page's own script posted (untrusted: only the page protocol is accepted from it).
             UserEvent::Key(slot, msg) => self.page_msg(slot, msg, true),
-            UserEvent::Content(slot, msg) => self.page_msg(slot, msg, false),
+            UserEvent::Content(slot, msg) => {
+                // The routes' own pages (and the picker) answer to routes.rs, never the page protocol.
+                if !self.route_content(slot, &msg) {
+                    self.page_msg(slot, msg, false);
+                }
+            }
             UserEvent::Title(slot, title) => {
                 if let Some(i) = self.idx_slot(slot) {
                     if self.tabs[i].ws != PRIVATE_WS {
@@ -4252,6 +4277,9 @@ impl App {
             UserEvent::Load(slot, started) => {
                 if started {
                     self.shields.reset(slot);
+                }
+                if self.route_load(slot, started) {
+                    return;
                 }
                 if let Some(i) = self.idx_slot(slot) {
                     self.tabs[i].loading = started;
@@ -4283,6 +4311,7 @@ impl App {
                     self.sync();
                 }
             }
+            UserEvent::NewTab(slot, url) if self.route_newtab(slot, &url) => {}
             UserEvent::NewTab(slot, url) => {
                 // Only a page on screen (or in the glance) opens tabs, and only web pages.
                 let Some(i) = self.idx_slot(slot) else { return };
@@ -4303,6 +4332,11 @@ impl App {
             UserEvent::AiReply(seq, r) => self.agent_reply(seq, r),
             UserEvent::AiTool(seq, r) => self.agent_js_done(seq, r),
             UserEvent::AiSetup(v) => self.agent_setup_event(v),
+            UserEvent::RouteJs(slot, seq, r) => self.route_js_done(slot, seq, r),
+            UserEvent::RouteAi(slot, seq, r) => self.route_ai_done(slot, seq, r),
+            UserEvent::RouteWatch(slot, x, y) => self.route_watch(slot, x, y),
+            UserEvent::RouteWatched(out) => self.route_watched(out),
+            UserEvent::Ext(v) => self.ext_event(v),
             UserEvent::Vibe(v) => {
                 let _ = self.ui.evaluate_script(&format!("ultra.vibe({v})"));
             }
@@ -4545,6 +4579,7 @@ fn main() {
                 size: LogicalSize::new(size.width, size.height).into(),
             })
             .with_background_color((20, 20, 20, 255))
+            .with_browser_extensions_enabled(true)
             .with_default_context_menus(false)
             .with_additional_browser_args(browser_args())
             // The chrome UI never navigates anywhere; refuse anything that tries.
@@ -4648,6 +4683,7 @@ fn main() {
         pull_at: std::cell::Cell::new(None),
         snapping: false,
         agent: Default::default(),
+        routes: Default::default(),
         ui_typing: false,
         coffee: false,
         glance: None,
@@ -4743,6 +4779,7 @@ fn main() {
                         app.save_settings();
                     }
                     app.save_session();
+                    routes::os_notify_clear(app.window.hwnd() as isize);
                     *flow = ControlFlow::Exit;
                 }
                 WindowEvent::KeyboardInput { event, .. } if event.state == tao::event::ElementState::Pressed => {
@@ -4797,6 +4834,7 @@ fn main() {
                     app.poll_audio(now);
                 }
                 app.agent_poll(now);
+                app.routes_poll(now);
                 if app.refocus_at.is_some_and(|t| now >= t) {
                     app.refocus_at = None;
                     app.restore_focus();

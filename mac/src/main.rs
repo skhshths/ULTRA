@@ -26,6 +26,7 @@ mod slideshow;
 mod spectrum;
 mod stats;
 mod vibe;
+mod routes;
 mod updater;
 mod agent;
 mod localai;
@@ -174,6 +175,10 @@ enum UserEvent {
     AiSetup(Value),
     /// Vibe mode search results (vibe.rs).
     Vibe(Value),
+    /// A route step's script answered: (page slot, seq, JSON) (routes.rs).
+    RouteJs(u64, u64, String),
+    /// A route's read step: the AI's answer (page slot, seq).
+    RouteAi(u64, u64, Result<String, String>),
 }
 
 /// A closed tab, remembered so ctrl+shift+t can put it back: its page, workspace, place in
@@ -500,6 +505,8 @@ struct App {
     snapping: bool,
     /// The AI chat and the run in progress (agent.rs).
     agent: agent::Agent,
+    /// AI routes: saved routines and the ones going (routes.rs).
+    routes: routes::Routes,
     /// A text box in ULTRA's own UI has the keyboard (hover-to-focus must not take it away).
     ui_typing: bool,
     coffee: bool,
@@ -1140,6 +1147,7 @@ impl App {
                 None => break,
             }
         }
+        self.routes_layout();
         self.sync();
     }
 
@@ -3121,6 +3129,7 @@ impl App {
                 self.pull_at.set(None);
             }
             "aisend" | "aistop" | "ainew" | "aisetup" | "aimodel" | "aistate" => self.agent_cmd(cmd, arg),
+            c if c.starts_with("route") => self.route_cmd(c, arg),
             "overview" | "settings" | "palette" | "urlpanel" | "downloads" | "vibepanel" | "tabsearch" | "omnibar" | "layouts" | "claude" => {
                 // These panels cover the content area, so pages are hidden while open.
                 let on = arg.as_bool().unwrap_or(!self.overlay);
@@ -3629,6 +3638,7 @@ impl App {
                 }
                 self.send_bg_image();
                 self.agent_autostart();
+                self.routes_start();
                 let stations: Vec<&str> = vibe::STATIONS.iter().map(|(n, _)| *n).collect();
                 let _ = self.ui.evaluate_script(&format!(
                     "ultra.vibe({})",
@@ -3781,7 +3791,12 @@ impl App {
             }
             // A message the page's own script posted (untrusted: only the page protocol is accepted;
             // shortcuts caught natively arrive through on_native).
-            UserEvent::Content(slot, msg) => self.page_msg(slot, msg, false),
+            UserEvent::Content(slot, msg) => {
+                // The routes' own pages (and the picker) answer to routes.rs, never the page protocol.
+                if !self.route_content(slot, &msg) {
+                    self.page_msg(slot, msg, false);
+                }
+            }
             UserEvent::Title(slot, title) => {
                 if let Some(i) = self.idx_slot(slot) {
                     if self.tabs[i].ws != PRIVATE_WS {
@@ -3797,6 +3812,9 @@ impl App {
                 }
             }
             UserEvent::Load(slot, started) => {
+                if self.route_load(slot, started) {
+                    return;
+                }
                 if let Some(i) = self.idx_slot(slot) {
                     self.tabs[i].loading = started;
                     // A new page: its blocked count starts over, and a site switched off (or
@@ -3831,6 +3849,7 @@ impl App {
                     self.sync();
                 }
             }
+            UserEvent::NewTab(slot, url) if self.route_newtab(slot, &url) => {}
             UserEvent::NewTab(slot, url) => {
                 // Only a page on screen (or in the glance) opens tabs, and only web pages.
                 let Some(i) = self.idx_slot(slot) else { return };
@@ -3851,6 +3870,8 @@ impl App {
             UserEvent::AiReply(seq, r) => self.agent_reply(seq, r),
             UserEvent::AiTool(seq, r) => self.agent_js_done(seq, r),
             UserEvent::AiSetup(v) => self.agent_setup_event(v),
+            UserEvent::RouteJs(slot, seq, r) => self.route_js_done(slot, seq, r),
+            UserEvent::RouteAi(slot, seq, r) => self.route_ai_done(slot, seq, r),
             UserEvent::Vibe(v) => {
                 let _ = self.ui.evaluate_script(&format!("ultra.vibe({v})"));
             }
@@ -4230,6 +4251,7 @@ fn main() {
         pull_at: std::cell::Cell::new(None),
         snapping: false,
         agent: Default::default(),
+        routes: Default::default(),
         ui_typing: false,
         coffee: false,
         glance: None,
@@ -4373,6 +4395,7 @@ fn main() {
                     app.poll_audio(now);
                 }
                 app.agent_poll(now);
+                app.routes_poll(now);
                 if app.refocus_at.is_some_and(|t| now >= t) {
                     app.refocus_at = None;
                     app.restore_focus();
