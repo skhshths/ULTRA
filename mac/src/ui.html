@@ -690,7 +690,7 @@ body.noscs .hp .scs { display: none; }
   <div class="hd"><span>SETTINGS</span><span class="k">cmd+,</span></div>
   <div class="sec">ULTRA ID</div>
   <div class="row idrow" id="id-new"><div><div class="name">create your ULTRA ID</div>
-    <div class="desc">your name and @handle on ULTRA. it's made on this computer, with no password: the private key never leaves it.<br>nothing uses it yet: it's for features coming later.</div>
+    <div class="desc">your name and @handle on ULTRA, made on this computer with no password.</div>
     <div class="idform"><input id="id-name" placeholder="display name" maxlength="40" spellcheck="false" autocomplete="off"><input id="id-handle" placeholder="@handle" maxlength="21" spellcheck="false" autocomplete="off"><button class="run" id="id-make" disabled>create</button></div>
     <label class="desc idagree"><input type="checkbox" id="id-agree"> i'm 13 or older and agree to the <a href="#" data-page="terms">terms of use</a> and the <a href="#" data-page="privacy">privacy policy</a></label>
     <div class="desc iderr" id="id-err"></div></div></div>
@@ -699,33 +699,33 @@ body.noscs .hp .scs { display: none; }
     <div class="ctl"><button class="run" id="id-rm" title="delete this ULTRA ID">delete</button></div></div>
   <div class="sec">PERFORMANCE</div>
   <div class="row" id="r-speed"><div><div class="name">ULTRASPEED</div>
-    <div class="desc">no swirls, no transitions, no pane animations, no scanlines.<br>100% speed, 0% looks.</div></div><div class="sw" id="sw-speed"></div></div>
+    <div class="desc">no swirls, transitions, pane animations or scanlines.</div></div><div class="sw" id="sw-speed"></div></div>
   <div class="row"><div><div class="name">warm tabs</div>
-    <div class="desc">hidden tabs kept loaded for instant switching.<br>more = snappier switching, more memory.</div></div>
+    <div class="desc">hidden tabs kept loaded for instant switching.</div></div>
     <div class="step"><button data-d="-1">−</button><b id="warmv">3</b><button data-d="1">+</button></div></div>
   <div class="row"><div><div class="name">memory cap</div>
-    <div class="desc">past this, the tabs you used least long ago are put to sleep, one by one.<br>pages on screen and tabs playing sound are never touched.</div></div>
+    <div class="desc">past this, the tabs you used longest ago are put to sleep.</div></div>
     <div class="seg" id="memcap"><button data-m="0">off</button><button data-m="1024">1 GB</button><button data-m="2048">2 GB</button><button data-m="4096">4 GB</button><button data-m="8192">8 GB</button></div></div>
   <div class="row" id="r-stats"><div><div class="name">pane stats</div>
-    <div class="desc">a slim header on every pane with its page's live memory, total memory &amp; cpu<br>in the bar, plus ↻ to rebuild a bloated page. sampled only while on.</div></div><div class="sw" id="sw-stats"></div></div>
+    <div class="desc">a header on every pane with its memory use, plus ↻ to rebuild a bloated page.</div></div><div class="sw" id="sw-stats"></div></div>
   <div class="sec">PRIVACY</div>
   <div class="row" id="r-block"><div><div class="name">block ads &amp; trackers</div>
-    <div class="desc">Brave's ad-block lists (EasyList, EasyPrivacy, uBlock's) as WebKit content rules (<span id="blk-rules">140k+</span> rules).<br>ads, trackers and the empty boxes they leave are removed. the ◆ in the address bar shows what was blocked; click it to switch blocking off for that site.</div></div><div class="sw" id="sw-block"></div></div>
+    <div class="desc">Brave's ad-block lists (EasyList, EasyPrivacy, uBlock's) as WebKit content rules (<span id="blk-rules">140k+</span> rules).</div></div><div class="sw" id="sw-block"></div></div>
   <div class="row" id="r-declutter"><div><div class="name">hide cookie banners</div>
-    <div class="desc">consent pop-ups from the common cookie tools are hidden and scrolling is given back.<br>the site sees no answer, so it treats you as having declined. "zap" in the palette hides anything else.</div></div><div class="sw" id="sw-declutter"></div></div>
+    <div class="desc">hides cookie consent pop-ups.</div></div><div class="sw" id="sw-declutter"></div></div>
   <div class="row"><div><div class="name">separate logins</div>
-    <div class="desc">workspaces lit here keep their own cookies &amp; sign-ins: e.g. work accounts in 1, personal in 2.<br>needs macOS 14 or newer. their pages reload once when you switch this.</div></div>
+    <div class="desc">workspaces lit here keep their own cookies &amp; sign-ins. needs macOS 14 or newer.</div></div>
     <div class="seg" id="iso"><button data-w="0">1</button><button data-w="1">2</button><button data-w="2">3</button><button data-w="3">4</button><button data-w="4">5</button><button data-w="5">6</button><button data-w="6">7</button><button data-w="7">8</button><button data-w="8">9</button></div></div>
   <div class="row"><div><div class="name" style="color:var(--priv)">private workspace</div>
     <div class="desc">cmd+opt+0. private tabs: no history, cookies, cache or session ever saved.<br>hidden from screen capture, locks after 5 min idle, 5 wrong passwords wipe it.</div></div>
     <div class="ctl"><button class="run" id="priv-pass">set password</button><button class="run" id="priv-lock">lock</button><button class="run" id="priv-wipe">wipe</button></div></div>
-  <div class="row"><div><div class="name">history</div><div class="desc">pages you visit are remembered on this mac to power address-bar suggestions.<br>never in the private workspace. cmd+d bookmarks a page.</div></div>
+  <div class="row"><div><div class="name">history</div><div class="desc">pages you visit are remembered on this mac for address-bar suggestions.</div></div>
     <div class="ctl"><button class="run" id="hist-clear">clear history</button></div></div>
-  <div class="row"><div><div class="name">cookies &amp; site data</div><div class="desc">a site acting up ("loading issue", endless sign-in)? <b>clear site data</b> in the palette (ctrl+shift+p) clears just the open site.<br>this clears every site's cookies, cache and storage, and signs you out everywhere.</div></div>
+  <div class="row"><div><div class="name">cookies &amp; site data</div><div class="desc">clears every site's cookies, cache and storage, and signs you out everywhere.</div></div>
     <div class="ctl"><button class="run" id="data-clear">clear everything</button></div></div>
   <div class="sec">LOOK</div>
   <div class="row"><div><div class="name">theme</div><div class="desc" id="themename">mint</div></div><div class="swatches" id="swatches"></div></div>
-  <div class="row" style="border-bottom:0;padding-bottom:6px"><div><div class="name">colour picker</div><div class="desc">drag to pick. accent recolours the whole ui, background tints everything behind it,<br>pattern colours the animated background (default follows the accent).</div></div>
+  <div class="row" style="border-bottom:0;padding-bottom:6px"><div><div class="name">colour picker</div><div class="desc">accent recolours the ui, background tints everything behind it, pattern colours the animated background.</div></div>
     <div class="seg" id="pk-target"><button data-p="accent" class="on">accent</button><button data-p="bgcolor">background</button><button data-p="swirlcolor">pattern</button></div></div>
   <div class="picker">
     <div class="top">
@@ -737,7 +737,7 @@ body.noscs .hp .scs { display: none; }
   </div>
   <div class="row"><div><div class="name">background</div><div class="desc">ascii swirl, matrix rain, starfield, gradient, a plain colour, an image, or a slideshow of a folder.</div></div>
     <div class="seg" id="bgmode"><button data-m="swirl">swirl</button><button data-m="matrix">matrix</button><button data-m="stars">stars</button><button data-m="gradient">gradient</button><button data-m="solid">solid</button><button data-m="image">image</button><button data-m="slideshow">slideshow</button></div></div>
-  <div class="row" id="r-bars"><div><div class="name">audio bars</div><div class="desc">a spectrum visualiser across the bottom, layered over any background above.<br>bounces with sound playing in ULTRA (needs audio reactive on).</div></div><div class="sw" id="sw-bars"></div></div>
+  <div class="row" id="r-bars"><div><div class="name">audio bars</div><div class="desc">a spectrum visualiser across the bottom. needs audio reactive on.</div></div><div class="sw" id="sw-bars"></div></div>
   <div class="row" id="r-swirl"><div><div class="name">pattern brightness</div><div class="desc">how bright the animated background is.</div></div>
     <div class="bgctl"><input type="range" id="sw-bright" min="30" max="300" step="5"><span id="sw-brightv" style="width:40px;color:var(--mid)"></span></div></div>
   <div class="row" id="r-slide"><div><div class="name">slideshow folder</div><div class="desc" id="slidedesc">no folder chosen.</div></div>
@@ -748,38 +748,38 @@ body.noscs .hp .scs { display: none; }
     <div class="bgctl"><button class="run" id="bg-pick">choose…</button><button class="run" id="bg-clear">remove</button><input type="file" id="bg-file" accept="image/png,image/jpeg,image/webp" hidden></div></div>
   <div class="row" id="r-bgdim"><div><div class="name">dim image</div><div class="desc">darkens the picture so text stays readable.</div></div>
     <div class="bgctl"><input type="range" id="bg-dim" min="0" max="90" step="1"><span id="bg-dimv" style="width:34px;color:var(--mid)"></span></div></div>
-  <div class="row" id="r-vibe"><div><div class="name">vibe mode</div><div class="desc">background music while you browse, with a player and volume on the new-tab page.<br>pick a soundtrack or search for songs: free, openly licensed music from openverse and the internet archive.</div></div><div class="sw" id="sw-vibe"></div></div>
-  <div class="row" id="r-audio"><div><div class="name">audio reactive</div><div class="desc">when a tab plays sound, the background, the focused pane's border and the logo pulse with it.<br>reads ULTRA's own volume meter only. off in ULTRASPEED.</div></div><div class="sw" id="sw-audio"></div></div>
-  <div class="row" id="r-bmbar"><div><div class="name">bookmarks bar</div><div class="desc">a row of your bookmarks under the top bar. click opens, middle-click opens a new tab, right-click removes.</div></div><div class="sw" id="sw-bmbar"></div></div>
-  <div class="row" id="r-boot"><div><div class="name">boot animation</div><div class="desc">the logo assembles out of glyphs on launch. any key skips it. off in ULTRASPEED.</div></div><div class="sw" id="sw-boot"></div></div>
-  <div class="row" id="r-scan"><div><div class="name">scanlines</div><div class="desc">retro crt lines over the chrome. off in ULTRASPEED.</div></div><div class="sw" id="sw-scan"></div></div>
+  <div class="row" id="r-vibe"><div><div class="name">vibe mode</div><div class="desc">background music, with a player on the new-tab page. soundtracks, or search free music from openverse and the internet archive.</div></div><div class="sw" id="sw-vibe"></div></div>
+  <div class="row" id="r-audio"><div><div class="name">audio reactive</div><div class="desc">the background, the focused pane's border and the logo pulse with sound playing in ULTRA.</div></div><div class="sw" id="sw-audio"></div></div>
+  <div class="row" id="r-bmbar"><div><div class="name">bookmarks bar</div><div class="desc">a row of your bookmarks under the top bar.</div></div><div class="sw" id="sw-bmbar"></div></div>
+  <div class="row" id="r-boot"><div><div class="name">boot animation</div><div class="desc">the logo assembles out of glyphs on launch.</div></div><div class="sw" id="sw-boot"></div></div>
+  <div class="row" id="r-scan"><div><div class="name">scanlines</div><div class="desc">retro crt lines over the chrome.</div></div><div class="sw" id="sw-scan"></div></div>
   <div class="sec">INPUT</div>
   <div class="row" id="r-hover"><div><div class="name">focus follows mouse</div>
-    <div class="desc">the pane your mouse rests on becomes the active tab, so typing and shortcuts go there.<br>it waits a moment, and never switches while you drag or type in ULTRA's own boxes.</div></div><div class="sw" id="sw-hover"></div></div>
+    <div class="desc">the pane your mouse rests on becomes the active tab.</div></div><div class="sw" id="sw-hover"></div></div>
   <div class="row" id="r-type"><div><div class="name">type to search</div>
-    <div class="desc">letters &amp; numbers jump to the address bar when you aren't in a text field.<br>turn off if a site's single-key shortcuts matter to you.</div></div><div class="sw" id="sw-type"></div></div>
+    <div class="desc">letters &amp; numbers jump to the address bar when you aren't in a text field.</div></div><div class="sw" id="sw-type"></div></div>
   <div class="row"><div><div class="name">search</div><div class="desc">used when the address bar isn't a url.</div></div>
     <div class="seg" id="seg"><button data-e="duckduckgo">ddg</button><button data-e="google">google</button><button data-e="bing">bing</button><button data-e="brave">brave</button></div></div>
   <div class="sec">DEFAULT BROWSER</div>
   <div class="row"><div><div class="name">default browser</div><div class="desc" id="def-desc">open links from other apps (mail, chat, documents) in ULTRA.<br>macOS asks you to confirm.</div></div>
     <div class="ctl"><button class="run" id="def-btn">make default</button></div></div>
-  <div class="row" id="r-scs"><div><div class="name">new-tab shortcuts</div><div class="desc">site tiles under the search box on new tabs.<br>right-click one you added to rename or remove it.</div></div><div class="sw" id="sw-scs"></div></div>
+  <div class="row" id="r-scs"><div><div class="name">new-tab shortcuts</div><div class="desc">site tiles under the search box on new tabs.</div></div><div class="sw" id="sw-scs"></div></div>
   <div class="sec">IMPORT</div>
   <div class="row"><div><div class="name">import from another browser</div><div class="desc" id="imp-desc">brings over everything it can: bookmarks, new-tab shortcuts, history, open tabs (asleep, in a free workspace) and your search engine.<br>it can stay open; nothing in it is changed. passwords and sign-ins stay where they are.</div></div>
     <div class="ctl imp-list" id="imp-list"></div></div>
   <div class="sec" id="keys-sec">KEYBOARD SHORTCUTS</div>
   <div class="keylist" id="keylist"></div>
   <div class="sec">HELP</div>
-  <div class="row"><div><div class="name">updates</div><div class="desc"><span id="upd-ver"></span><br><span id="upd-msg">ULTRA updates itself in place: your taskbar pin and shortcuts keep working.</span></div></div>
+  <div class="row"><div><div class="name">updates</div><div class="desc"><span id="upd-ver"></span><br><span id="upd-msg"></span></div></div>
     <div class="ctl"><button class="run" id="upd-forget" style="display:none">disconnect GitHub</button><button class="run" id="upd-btn">check for updates</button></div></div>
-  <div class="row" id="r-autoupd"><div><div class="name">auto-update</div><div class="desc">checks for updates every time ULTRA opens (and every few hours) and installs them by itself.<br>the new version starts the next time you open ULTRA.</div></div><div class="sw" id="sw-autoupd"></div></div>
-  <div class="row"><div><div class="name">about ULTRA</div><div class="desc">the privacy policy, terms of use and licenses. ULTRA's own pages all live at <b>ultra://</b>, e.g. ultra://settings.</div></div>
+  <div class="row" id="r-autoupd"><div><div class="name">auto-update</div><div class="desc">checks for updates and installs them by itself.</div></div><div class="sw" id="sw-autoupd"></div></div>
+  <div class="row"><div><div class="name">about ULTRA</div><div class="desc">the privacy policy, terms of use and licenses.</div></div>
     <div class="ctl"><button class="run" data-page="privacy">privacy</button><button class="run" data-page="terms">terms</button><button class="run" data-page="licenses">licenses</button><button class="run" data-page="about">about</button></div></div>
   <div class="row idrow" id="upd-gh" style="display:none"><div><div class="name">connect GitHub</div>
     <div class="desc">1. <b>get a token</b> opens GitHub with a read-only token filled in: under repository access pick <b>this build's repository</b> (the one you were invited to), then generate it.<br>
-    2. paste it here. it stays encrypted on this computer and is only ever sent to GitHub.</div>
+    2. paste it here.</div>
     <div class="idform"><button class="run" id="gh-get">get a token</button><input id="gh-tok" type="password" placeholder="github_pat_…" spellcheck="false" autocomplete="off"><button class="run" id="gh-save">connect</button></div></div></div>
-  <div class="row"><div><div class="name">tutorial</div><div class="desc">the tour shows once, the first time ULTRA starts.<br>switch on to see it every time.</div></div>
+  <div class="row"><div><div class="name">tutorial</div><div class="desc">show the tour every time ULTRA starts.</div></div>
     <div class="ctl"><button class="run" id="run-tour">run now</button><div class="sw" id="sw-tour"></div></div></div>
   <div class="ft">saved automatically · esc to close</div>
 </div></div>
@@ -829,7 +829,7 @@ body.noscs .hp .scs { display: none; }
 <div id="idgate" class="ovl" tabindex="-1"><div class="card">
   <div class="hd"><span>WELCOME TO ULTRA</span></div>
   <div class="igb"><div class="name">first, create your ULTRA ID</div>
-    <div class="desc">your name and @handle on ULTRA. it's made on this computer, with no password: the private key never leaves it. nothing uses it yet; you just need one to start.</div>
+    <div class="desc">your name and @handle on ULTRA, made on this computer with no password.</div>
     <div class="idform"><input id="ig-name" placeholder="display name" maxlength="40" spellcheck="false" autocomplete="off"><input id="ig-handle" placeholder="@handle" maxlength="21" spellcheck="false" autocomplete="off"><button class="run" id="ig-make" disabled>create</button></div>
     <label class="desc idagree"><input type="checkbox" id="ig-agree"> i'm 13 or older and agree to ULTRA's terms of use and privacy policy (both in ULTRA's pages, ctrl+shift+u, once you're in)</label>
     <div class="desc iderr" id="ig-err"></div></div>
@@ -919,7 +919,7 @@ function digestHTML(priv) {
   if (priv) return `<div class="dg-h priv">PRIVATE</div><div class="dg-sum">nothing in this workspace is remembered: no history, no time, no digest.</div>`;
   const d = S.digest || { secs: 0, pages: 0, blocked: 0, top: [] };
   const head = '<div class="dg-h">TODAY</div>';
-  if (!d.secs && !d.pages) return head + `<div class="dg-sum">nothing yet today${d.blocked ? ` · <b>${kfmt(d.blocked)}</b> trackers blocked` : ''}. go explore.</div>`;
+  if (!d.secs && !d.pages) return head + `<div class="dg-sum">nothing yet today${d.blocked ? ` · <b>${kfmt(d.blocked)}</b> trackers blocked` : ''}</div>`;
   const max = Math.max(1, ...d.top.map((x) => x[1]));
   return head + `<div class="dg-sum"><b>${dur(d.secs)}</b> browsing · <b>${d.pages}</b> page${d.pages === 1 ? '' : 's'} · <b>${kfmt(d.blocked)}</b> trackers blocked</div>` +
     d.top.map(([h, t]) => `<div class="dg-row"><span class="h">${esc(h)}</span><span class="dg-bar"><i style="width:${Math.max(2, t / max * 100).toFixed(1)}%"></i></span><span class="t">${dur(t)}</span></div>`).join('');
@@ -1795,56 +1795,52 @@ const MINI = `<pre><b>██╗   ██╗</b>
 const paneSig = (s) => JSON.stringify(s.panes.map((p) => p.id));
 const TOUR = [
   { t: 'welcome to ULTRA', art: MINI,
-    b: `a tiling browser that stays light. this tour takes about a minute and every step is skippable.<br>it shows once: <kbd>cmd+,</kbd> has every shortcut, help and this tour again whenever you need them.<br><br>
+    b: `a tiling browser that stays light.<br><br>
       <kbd>→</kbd> next · <kbd>←</kbd> back · <kbd>esc</kbd> close` },
   { t: 'coming from another browser?', art: `<pre> chrome  ─┐\n edge    ─┤\n firefox ─┼─▶ ULTRA\n brave   ─┤\n …       ─┘\n\n ★ github  ★ docs\n bookmarks bar</pre>`,
-    b: `one click brings over your bookmarks, new-tab shortcuts, history, open tabs and search engine from your old browser.
-      it can stay open, and nothing in it is changed.<br><br>
-      <span id="t-imp-list"></span> <span id="t-import-res" style="color:var(--mid)"></span><br><br>
-      starting fresh? skip this. you can import later from settings.` },
+    b: `one click brings over your bookmarks, new-tab shortcuts, history, open tabs and search engine from your old browser.<br><br>
+      <span id="t-imp-list"></span> <span id="t-import-res" style="color:var(--mid)"></span>` },
   { t: 'tabs', art: `<pre> ULTRA │ 1 2 │ <b>1 docs</b>  2 mail  <i>3 news</i>\n                ───────\n\n <b>1</b>  focused tab\n 2  loaded, hidden\n <i>3</i>  asleep: ~0 memory</pre>`,
     b: `tabs sit in the bar up top, numbered by slot.<br>
       <kbd>cmd+t</kbd> new · <kbd>cmd+w</kbd> close · <kbd>cmd+1‥9</kbd> jump<br><kbd>cmd+shift+t</kbd> reopen closed<br><br>
-      <i>italic</i> tabs are asleep: they cost almost nothing and wake when clicked.` },
+      <i>italic</i> tabs are asleep.` },
   { t: 'split a pane', map: true, try: 'move the mouse to a side of the window (the map previews the split), then press cmd+shift+e.',
     b: `point at any side of the window and press <kbd>cmd+shift+e</kbd>.<br>ULTRA splits the pane under your cursor toward the nearest edge and opens a blank tab there.`,
     check: (a, b) => b.panes.length > a.panes.length },
   { t: 'split again', map: true, try: 'point near the bottom of a pane and press cmd+shift+e.',
-    b: `every pane can split again. wide panes prefer side-by-side, tall ones stack.<br>when a pane is too small to split, ULTRA tells you instead of cramming another one in.`,
+    b: `every pane can split again. wide panes split side by side, tall ones stack.`,
     check: (a, b) => b.panes.length > a.panes.length },
   { t: 'pull a tab in', map: true, try: 'point at a pane, press ctrl+tab and pick a tab.',
-    b: `<kbd>ctrl+tab</kbd> opens your tabs right at the mouse. Pick one (click it, press its number, or enter) and it's pulled into the pane under your cursor, splitting it the same smart way.`,
+    b: `<kbd>ctrl+tab</kbd> opens your tabs right at the mouse. pick one and it's pulled into the pane under your cursor.`,
     check: (a, b) => paneSig(b) !== paneSig(a) },
   { t: 'focus & resize', map: true, try: 'press cmd+opt+← or cmd+opt+→.',
-    b: `<kbd>cmd+opt+arrows</kbd> move focus between panes, or just click one.<br>drag a gap between panes and the pane beside it snaps along that whole side (outlines show where).`,
+    b: `<kbd>cmd+opt+arrows</kbd> move focus between panes, or just click one.<br>drag a gap between panes to snap the pane beside it along that whole side, or hold ctrl to resize.`,
     check: (a, b) => b.a !== a.a },
   { t: 'zoom', map: true, try: 'point at a pane and press cmd+shift+f (press it again to unzoom).',
-    b: `<kbd>cmd+shift+f</kbd> zooms the pane under your cursor to fill the workspace. press it again and it snaps back; the rest of the layout waits untouched.`,
+    b: `<kbd>cmd+shift+f</kbd> zooms the pane under your cursor to fill the workspace. press it again to unzoom.`,
     check: (a, b) => (a.zoom ?? null) !== (b.zoom ?? null) },
   { t: 'close a pane', map: true, try: 'point at a pane and press cmd+shift+w.',
-    b: `<kbd>cmd+shift+w</kbd> closes the pane under your cursor and its neighbour grows into the space.<br><kbd>cmd+shift+t</kbd> brings it back.`,
+    b: `<kbd>cmd+shift+w</kbd> closes the pane under your cursor.<br><kbd>cmd+shift+t</kbd> brings it back.`,
     check: (a, b) => b.panes.length < a.panes.length },
   { t: 'workspaces', map: true, try: 'press cmd+opt+2, then cmd+opt+1 to come back.',
-    b: `<kbd>cmd+opt+1‥9</kbd> flips between workspaces, each a whole layout of its own (the numbers next to the logo).<br>
-      <kbd>cmd+opt+shift+1‥9</kbd> sends the focused tab to one. <kbd>cmd+opt+0</kbd> opens the private workspace: nothing saved, password-locked when idle.`,
+    b: `<kbd>cmd+opt+1‥9</kbd> flips between workspaces, each a layout of its own.<br>
+      <kbd>cmd+opt+shift+1‥9</kbd> sends the focused tab to one. <kbd>cmd+opt+0</kbd> opens the private workspace.`,
     check: (a, b) => a.ws !== b.ws },
   { t: 'get anywhere fast', art: `<pre> › <b>gith</b>_\n\n type anywhere:\n letters &amp; numbers\n jump to the bar.\n\n cmd+k  ▦ ▦ ▦\n         ▦ ▦ ▦</pre>`,
-    b: `<kbd>cmd+l</kbd> focuses the address bar, or just start typing: any letter or number jumps there when you aren't in a text field.<br>
-      <kbd>cmd+k</kbd> opens an overview of every tab. type to filter, <kbd>enter</kbd> to jump.` },
+    b: `<kbd>cmd+l</kbd> focuses the address bar, or just start typing.<br>
+      <kbd>cmd+k</kbd> opens an overview of every tab.` },
   { t: 'command palette', art: `<pre> ❯ <b>split right</b> github.com\n ─────────────────────\n <b>split right</b> [url]\n ws <1-9>\n theme amber\n sleep all\n speed on</pre>`,
     b: `<kbd>cmd+shift+p</kbd> opens the command palette. try <b>split right github.com</b>, <b>ws 2</b>, <b>theme amber</b>, <b>sleep all</b> or <b>speed on</b>.<br>
-      <kbd>tab</kbd> completes, <kbd>enter</kbd> runs. anything that isn't a command is treated as an address.` },
+      <kbd>tab</kbd> completes, <kbd>enter</kbd> runs.` },
   { t: 'light by design', art: () => `<pre> live    <b>${S.live}</b>\n asleep  <b>${S.tabs.filter((t) => t.s === 'sleep').length}</b>\n warm    <b>${cfg().warm ?? 3}</b>\n\n hidden ─20s─▶ frozen\n frozen ─10m─▶ asleep</pre>`,
-    b: `only what's on screen (plus a few warm tabs) stays loaded. hidden tabs freeze after 20s and sleep after 10 min; music keeps playing.<br>
-      turn on <b>pane stats</b> to see each pane's live memory &amp; cpu, with ↻ to rebuild a bloated page.` },
+    b: `only what's on screen (plus a few warm tabs) stays loaded. hidden tabs freeze after 20s and sleep after 10 min.` },
   { t: 'safe & clean', art: `<pre> › https://bank.com\n   <b>encrypted</b>\n\n <span style="color:var(--bad)">⚠ http://site.com</span>\n   don't type passwords\n\n ads.example ── <b>blocked</b></pre>`,
-    b: `a red <span class="bad">⚠</span> in the address bar means the page isn't encrypted; never type passwords there.<br>
+    b: `a red <span class="bad">⚠</span> in the address bar means the page isn't encrypted.<br>
       ads &amp; trackers are refused at the network level, sign-in popups open as real windows so logins work, and fraudulent-website warnings are on.` },
   { t: 'make it yours', art: `<pre> SETTINGS        cmd+,\n ─────────────────────\n <b>ULTRASPEED</b>        [■ ]\n pane stats        [ ■]\n block ads         [ ■]\n theme  <b>■</b> ■ ■ ■ ■ ■\n scanlines         [■ ]</pre>`,
-    b: `<kbd>cmd+,</kbd> opens settings: six themes, scanlines, pane stats, ad blocking and more. <span class="acc">ULTRASPEED</span> turns off every effect: 100% speed, 0% looks.<br>
-      you can re-run this tour from settings any time.` },
+    b: `<kbd>cmd+,</kbd> opens settings. <span class="acc">ULTRASPEED</span> turns off every effect.` },
   { t: "you're set", art: MINI, last: true,
-    b: `that's everything. go split some panes.<br><br>forgot a key? <kbd>cmd+,</kbd> opens settings with <b>every keyboard shortcut</b> and help, and can run this tour again.` },
+    b: `<kbd>cmd+,</kbd> has every keyboard shortcut.` },
 ];
 let tourOn = false, tStep = 0, tBase = null, tDone = false, tTimer = 0, mouse = null, mmRaf = 0;
 const seen = new Set();
@@ -1958,8 +1954,8 @@ function setLock(mode) {
   $('#lock').classList.toggle('on', !!mode);
   if (!mode) { renderPanes(); return; }
   const txt = {
-    create: ['PRIVATE', 'set a password for the private workspace. it is never stored, only a salted hash.<br>nothing you do in here is ever saved.', 'set password'],
-    unlock: ['LOCKED', 'the private workspace locked after 5 minutes idle.<br>enter your password to continue.', 'unlock'],
+    create: ['PRIVATE', 'set a password for the private workspace.', 'set password'],
+    unlock: ['LOCKED', 'enter your password.', 'unlock'],
     change: ['PASSWORD', 'change the private workspace password.', 'change'],
   }[mode];
   setText($('#l-h'), txt[0]); $('#l-d').innerHTML = txt[1]; setText($('#l-ok'), txt[2]);
@@ -2237,7 +2233,24 @@ panesEl.addEventListener('pointerdown', (e) => {
   e.preventDefault(); // a drag, never a text selection
   sp.setPointerCapture(e.pointerId); sp.classList.add('drag');
   document.body.classList.add('sizing', info.v ? 'sizing-v' : 'sizing-h');
-  // Dragging a gap snaps, it doesn't resize: drag it ~24px either way and the pane on the side
+  if (e.ctrlKey) {
+    // Ctrl held: resize instead. The gap follows the mouse; the panes either side take the room.
+    const gx0 = e.clientX, gy0 = e.clientY, g = info.gap, par = info.parent;
+    const span = info.v ? par.w - g.w : par.h - g.h, a0 = info.v ? g.x - par.x : g.y - par.y;
+    let want = null, raf = 0;
+    const move = (ev) => {
+      const a = a0 + (info.v ? ev.clientX - gx0 : ev.clientY - gy0);
+      want = Math.min(0.9, Math.max(0.1, a / span));
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (want !== null) send('ratio', [info.path, +want.toFixed(4)]); });
+    };
+    const up = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      sp.classList.remove('drag'); document.body.classList.remove('sizing', 'sizing-v', 'sizing-h');
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    return;
+  }
+  // Dragging a gap snaps (ctrl + drag resizes, above): drag it ~24px either way and the pane on the side
   // it moves away from (at the spot you grabbed) is laid along that whole side; outlines
   // preview it, release applies, coming back to where you started cancels.
   const gx = e.clientX, gy = e.clientY, g0 = { ...info.gap };
@@ -2775,7 +2788,7 @@ function drawAi(bottom) {
   box.classList.toggle('nokey', !AI.key);
   const near = bottom || lg.scrollHeight - lg.scrollTop - lg.clientHeight < 90;
   lg.innerHTML = log.length ? log.map((m) => `<div class="am ${m.r === 'claude' ? 'ai' : esc(m.r)}">${m.r === 'tool' ? '› ' : ''}${aiFmt(m.t)}</div>`).join('')
-    : `<div id="aiempty"><b>A free AI that can use the tabs in this workspace.</b><br>Ask it to look something up, compare pages, fill in a search, or work through a site: it opens tabs, reads pages, clicks and types, and you can watch it in your panes.<br>It runs on this computer: nothing you ask goes online to an AI service. It asks before sending, buying, deleting or submitting your details, and never types passwords or payment details.${AI.private ? '<br><br>It doesn\'t work in the private workspace.' : ''}</div>`;
+    : `<div id="aiempty"><b>A free AI that runs on this computer.</b><br>Ask it anything, or have it work in your tabs. It asks before sending, buying, deleting or submitting your details.${AI.private ? '<br><br>It doesn\'t work in the private workspace.' : ''}</div>`;
   if (near) lg.scrollTop = lg.scrollHeight;
   const sel = $('#aimodel'), ms = AI.models || [];
   if ([...sel.options].map((o) => o.value).join() !== ms.map((m) => m[0]).join()) sel.innerHTML = ms.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');

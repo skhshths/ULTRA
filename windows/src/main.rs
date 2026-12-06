@@ -1592,7 +1592,7 @@ impl App {
             return;
         }
         if n == PRIVATE_WS {
-            self.toast("tabs can't move into the private workspace · open the page there instead");
+            self.toast("tabs can't move into the private workspace");
             return;
         }
         let id = self.focus;
@@ -1790,7 +1790,7 @@ impl App {
         let room = if v { (r.w - GAP) / 2.0 >= MIN_W } else { (r.h - GAP) / 2.0 >= MIN_H };
         if !room {
             self.zoom = zoom;
-            self.toast("no room to split this pane further · close one (ctrl+shift+w) or zoom (ctrl+shift+f)");
+            self.toast("no room to split this pane further");
             return;
         }
         let at = self.cur() + 1;
@@ -1825,7 +1825,7 @@ impl App {
             return;
         }
         if self.root.is_leaf(id) {
-            self.toast("this is the only pane · nothing to hide it behind");
+            self.toast("this is the only pane");
             return;
         }
         if self.zoom == Some(id) {
@@ -2292,7 +2292,7 @@ impl App {
             self.pending_restart = Some(exe);
             let st = json!({ "s": "restart", "m": "updated · the new version starts next time you open ULTRA" });
             let _ = self.ui.evaluate_script(&format!("ultra.updateState({st})"));
-            self.toast("ULTRA updated · it starts with the new version next time (or restart now in settings)");
+            self.toast("ULTRA updated · the new version starts next time");
             return;
         }
         self.restart_into(&exe, flow);
@@ -3034,7 +3034,7 @@ impl App {
             // the user typed. Say so and let them decide; it often recovers on its own.
             if let Some(i) = self.idx_slot(slot).filter(|&i| self.shown.iter().any(|(x, _)| *x == self.tabs[i].id)) {
                 let name = library::host(&self.tabs[i].url).unwrap_or_else(|| "this page".into());
-                self.toast(&format!("{name} isn't responding · wait, or press ctrl+r to reload it"));
+                self.toast(&format!("{name} isn't responding"));
             }
             return;
         }
@@ -3236,7 +3236,7 @@ impl App {
         let t = &self.tabs[i];
         let Some(host) = library::host(&t.url) else { return };
         if t.ws == PRIVATE_WS {
-            self.toast("hidden on this page only (private pages are never remembered)");
+            self.toast("hidden on this page");
             return;
         }
         let list = self.zaps.entry(host.clone()).or_default();
@@ -3247,7 +3247,7 @@ impl App {
             list.push(sel.to_string());
         }
         self.save_zaps();
-        self.toast(&format!("hidden on {host} for good · \"unzap\" in the palette brings it back"));
+        self.toast(&format!("hidden on {host} for good"));
     }
 
     /// Accent colour of the current theme.
@@ -3337,7 +3337,7 @@ impl App {
                 let (_, r, px, py) = self.cursor_target();
                 self.zoom = zoom;
                 if pick_split(r, px, py).is_none() {
-                    self.toast("no room for another pane here · close one (ctrl+shift+w) or zoom (ctrl+shift+f)");
+                    self.toast("no room for another pane here");
                 } else {
                     let id = self.push_tab(n, HOME.into(), String::new());
                     self.place_at_cursor(id);
@@ -3709,7 +3709,7 @@ impl App {
                 }
                 match identity::create(&self.data_dir, name, handle) {
                     Ok(me) => {
-                        self.toast(&format!("welcome, {} · your ULTRA ID is ready", me.name));
+                        self.toast(&format!("welcome, {}", me.name));
                         self.me = Some(me);
                         self.apply_layout(false);
                         self.focus_active();
@@ -3847,7 +3847,7 @@ impl App {
                 if private {
                     self.toast("private pages aren't added as shortcuts");
                 } else if url.contains("duckduckgo.com/?q=") || url.contains("/search?q=") {
-                    self.toast("that isn't a web address · try something like github.com");
+                    self.toast("that isn't a web address");
                 } else if self.lib.add_shortcut(&url, &title) {
                     self.lib.save(&self.data_dir);
                     self.toast(&format!("added {} to your shortcuts", library::host(&url).unwrap_or_default()));
@@ -4082,7 +4082,7 @@ impl App {
                     self.open_external(&u);
                 }
                 if std::mem::take(&mut self.crashed) {
-                    self.toast("ULTRA closed unexpectedly last time · what happened is saved in crash.log (palette: crash log)");
+                    self.toast("ULTRA closed unexpectedly last time · details in crash.log");
                 }
                 // No tip page yet: no strip (its button would go nowhere).
                 if !SUPPORT_URL.is_empty() && self.cfg.launches >= COFFEE_EVERY && self.cfg.launches % COFFEE_EVERY == 0 && self.coffee_at.is_none() && !self.coffee {
@@ -4320,7 +4320,7 @@ impl App {
                 let private = self.tabs.iter().any(|t| t.slot == slot && t.ws == PRIVATE_WS);
                 let id = self.dls.start(&url, &path, total, private);
                 self.dl_keys.insert(key, id);
-                self.toast(&format!("downloading {} · ctrl+j for downloads", downloads::file_name(&path)));
+                self.toast(&format!("downloading {}", downloads::file_name(&path)));
                 self.sync();
             }
             UserEvent::DlProgress(key, got, total) => {
@@ -4335,7 +4335,7 @@ impl App {
                     self.dls.set_state(id, state, Some(&path));
                     let name = self.dls.list.iter().find(|d| d.id == id).map(|d| d.name.clone()).unwrap_or_default();
                     match state {
-                        downloads::State::Done => self.toast(&format!("downloaded {name} · ctrl+j for downloads")),
+                        downloads::State::Done => self.toast(&format!("downloaded {name}")),
                         downloads::State::Failed => self.toast(&format!("download failed: {name}")),
                         _ => {}
                     }
