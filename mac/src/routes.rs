@@ -194,6 +194,20 @@ fn save(data: &std::path::Path, list: &[Route]) {
 
 /// {{read1}}, {{read2}}… (answers of this run's read steps so far) and {{last}} (the previous
 /// run's answer) in a prompt or typed text.
+/// Whether a step's text takes in an AI answer ({{readN}} / {{last}}).
+fn fills(s: &str) -> bool {
+    s.contains("{{last}}") || s.contains("{{read")
+}
+
+fn host_of(u: &str) -> String {
+    url::Url::parse(u).ok().and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_ascii_lowercase())).unwrap_or_default()
+}
+
+/// AI answers are page-made text: one typed into a page is kept short and plain.
+fn typed(s: String) -> String {
+    s.chars().filter(|c| !c.is_control() || *c == '\n').take(2000).collect()
+}
+
 pub fn fill(s: &str, reads: &[String], last: &str) -> String {
     let mut out = s.replace("{{last}}", last);
     for (i, r) in reads.iter().enumerate().rev() {
@@ -792,6 +806,16 @@ impl App {
                 if !web(&u) {
                     return self.route_fail(ri, &format!("step {n}: \"{}\" isn't a web address", clip(&s.url, 80)));
                 }
+                // An address made from an AI answer (which comes from page text) only goes to a site
+                // the route already uses, or to a search: a page can't send the signed-in tab elsewhere.
+                if fills(&s.url) {
+                    let h = host_of(&u);
+                    let mut ok: Vec<String> = self.routes.list.iter().find(|r| r.id == run.route).map(|r| r.steps.iter().filter(|x| x.kind == "open" && !fills(&x.url)).map(|x| host_of(&resolve(x.url.trim(), &self.cfg.search))).collect()).unwrap_or_default();
+                    ok.push(host_of(&resolve("ultra", &self.cfg.search)));
+                    if h.is_empty() || !ok.contains(&h) {
+                        return self.route_fail(ri, &format!("step {n}: an AI answer pointed to {}; AI-made addresses only open on sites this route already uses", clip(&h, 60)));
+                    }
+                }
                 run.log.push(format!("step {n}: open {}", clip(&u, 90)));
                 run.loading = true;
                 if let Some(v) = &run.view {
@@ -826,7 +850,7 @@ impl App {
                 self.route_js(ri, &format!("(() => {{ const t = {t}; const el = t ? __rt.find(t) : document.body; if (!el) return JSON.stringify({{ missing: true }}); return JSON.stringify({{ text: String(el.innerText || el.value || '').slice(0, {READ_CHARS}), url: location.href, title: document.title }}); }})()"), Then::Read);
             }
             "type" => {
-                let text = fill(&s.text, &run.reads, &last);
+                let text = if fills(&s.text) { typed(fill(&s.text, &run.reads, &last)) } else { s.text.clone() };
                 run.log.push(format!("step {n}: type \"{}\"{}", clip(&text, 40), if s.enter { " + enter" } else { "" }));
                 self.route_js(ri, &format!(
                     "(() => {{ const el = __rt.find({}); if (!el) return JSON.stringify({{ missing: true }}); el.scrollIntoView({{ block: 'center' }}); el.focus();
@@ -1191,6 +1215,9 @@ mod tests {
     fn fills_answers_in() {
         let reads = vec!["A".to_string(), "B".to_string()];
         assert_eq!(fill("{{read1}}+{{read2}} vs {{last}} {{read3}}", &reads, "L"), "A+B vs L {{read3}}");
+        assert!(fills("go {{read1}}") && fills("{{last}}") && !fills("plain"));
+        assert_eq!(host_of("https://www.Example.com/a"), "example.com");
+        assert_eq!(typed("a\u{7}b\nc".into()), "ab\nc");
         let js = picker_js("read", "pick", "k\"ey");
         assert!(js.contains(r#""k\"ey""#) && js.contains("routepick:"));
     }
