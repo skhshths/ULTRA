@@ -38,7 +38,7 @@ const AI_WAIT: Duration = Duration::from_secs(300);
 /// The strip above the picker's page (in ui.html: #rpick's height).
 pub const PICK_STRIP: f64 = 52.0;
 
-const KINDS: &[&str] = &["open", "click", "read", "type", "key", "wait", "scroll", "notify"];
+const KINDS: &[&str] = &["open", "click", "read", "type", "key", "wait", "scroll", "notify", "if"];
 const KEYS: &[&str] = &["Enter", "Tab", "Escape", "ArrowDown", "ArrowUp", "PageDown", "PageUp", "Space"];
 
 /// Something on a page, as the picker saw it.
@@ -82,6 +82,21 @@ pub struct Step {
     pub dir: String,
     /// notify: only when the message is different from the last one it sent.
     pub changed: bool,
+    /// if: "yes" (the answer says yes), "has" / "not" (it has / doesn't have `want`).
+    pub cond: String,
+    /// if: the text looked for.
+    pub want: String,
+}
+
+/// An "Only if" step: whether the value lets the route go on.
+fn passes(cond: &str, value: &str, want: &str) -> bool {
+    let v = value.to_lowercase();
+    match cond {
+        "has" => v.contains(&want.trim().to_lowercase()),
+        "not" => !v.contains(&want.trim().to_lowercase()),
+        // "Yes", "**Yes.**", "yes, it does": the first word, without markdown or punctuation.
+        _ => v.trim_start_matches(|c: char| !c.is_alphanumeric()).split(|c: char| !c.is_alphanumeric()).next() == Some("yes"),
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
@@ -157,6 +172,10 @@ impl Step {
         }
         self.each = self.each && self.kind == "click";
         self.changed = self.changed && self.kind == "notify";
+        if !["yes", "has", "not"].contains(&self.cond.as_str()) {
+            self.cond = "yes".into();
+        }
+        self.want = clip(&self.want, 300);
         Some(self)
     }
 }
@@ -401,6 +420,14 @@ const every = (parts) => {{
 }};
 const lab = (el) => String(el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('placeholder') || el.innerText || el.value || el.alt || el.tagName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
 const CLICKY = 'a[href],button,input,select,textarea,summary,label,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[onclick],[tabindex]';
+// One of a list ("title of the 1st item"): routes read whatever is in that spot each run.
+const spot = (el, all) => {{
+  let i = 0; try {{ i = [...document.querySelectorAll(all)].indexOf(el); }} catch (e) {{}}
+  const k = i + 1, th = k % 100 > 10 && k % 100 < 14 ? 'th' : ({{ 1: 'st', 2: 'nd', 3: 'rd' }})[k % 10] || 'th';
+  const t = el.tagName.toLowerCase(), id = (el.id + ' ' + el.className).toLowerCase();
+  const what = /^h[1-6]$/.test(t) || /title|heading|name/.test(id) ? 'title' : t === 'img' ? 'image' : /price/.test(id) ? 'price' : /date|time/.test(id) || t === 'time' ? 'date' : t === 'a' ? 'link' : 'text';
+  return i < 0 ? lab(el) : what + ' of the ' + k + th + ' item';
+}};
 const aim = (t) => KIND === 'read' ? t : KIND === 'type' ? (t.closest('input,textarea,[contenteditable=""],[contenteditable=true],[role=textbox],[role=searchbox]') || t) : (t.closest(CLICKY) || t);
 const show = () => {{
   if (!cur || mode !== 'pick') {{ box.style.display = tip.style.display = 'none'; return; }}
@@ -422,7 +449,7 @@ addEventListener('click', (e) => {{
   if (mode !== 'pick') return;
   stop(e);
   const el = cur || aim(e.target), parts = path(el), [all, n] = every(parts);
-  window.ipc.postMessage('routepick:' + JSON.stringify({{ k: KEY, sel: parts.join(' > '), all, n, label: lab(el), tag: el.tagName.toLowerCase(), url: location.href, sample: String(el.innerText || el.value || '').replace(/\s+/g, ' ').trim().slice(0, 300) }}));
+  window.ipc.postMessage('routepick:' + JSON.stringify({{ k: KEY, sel: parts.join(' > '), all, n, label: KIND === 'read' && n > 1 ? spot(el, all) : lab(el), tag: el.tagName.toLowerCase(), url: location.href, sample: String(el.innerText || el.value || '').replace(/\s+/g, ' ').trim().slice(0, 300) }}));
 }}, true);
 window.__ultraPicker = {{ mode: (m) => {{ mode = m; show(); }} }};
 }})()"#
@@ -933,6 +960,19 @@ impl App {
                 run.step += 1;
                 Self::settle(run);
             }
+            "if" => {
+                let value = fill(&s.text, &run.reads, &last);
+                let ok = passes(&s.cond, &value, &s.want);
+                let what = match s.cond.as_str() {
+                    "has" => format!("has \"{}\"", clip(&s.want, 30)),
+                    "not" => format!("doesn't have \"{}\"", clip(&s.want, 30)),
+                    _ => "says yes".into(),
+                };
+                run.log.push(format!("step {n}: only if the answer {what}: {}", if ok { "yes, going on" } else { "no, stopping here" }));
+                // No: skip the rest (inside a "click every match" loop, on to the next item).
+                run.step = if ok { run.step + 1 } else { steps.len() };
+                self.route_step(ri);
+            }
             "wait" => {
                 run.log.push(format!("step {n}: wait {}s", s.secs));
                 run.step += 1;
@@ -1330,6 +1370,8 @@ mod tests {
         let reads = vec!["A".to_string(), "B".to_string()];
         assert_eq!(fill("{{read1}}+{{read2}} vs {{last}} {{read3}}", &reads, "L"), "A+B vs L {{read3}}");
         assert!(fills("go {{read1}}") && fills("{{last}}") && !fills("plain"));
+        assert!(passes("yes", "**Yes.** It has a Y", "") && passes("yes", "yes, it does", "") && !passes("yes", "No, yesterday", "") && !passes("yes", "Yesterday", ""));
+        assert!(passes("has", "Due Friday", "friday") && !passes("not", "Due Friday", "FRIDAY") && passes("not", "Due Friday", "monday"));
         assert_eq!(host_of("https://www.Example.com/a"), "example.com");
         assert_eq!(origin_of("https://www.Example.com/a"), "https://example.com:443");
         assert_ne!(origin_of("http://example.com/"), origin_of("https://example.com/"));

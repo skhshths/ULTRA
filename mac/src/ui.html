@@ -1234,7 +1234,7 @@ $('#id-copy').onclick = () => {
 $('#id-rm').onclick = () => {
   const me = S.me && S.me.handle;
   if (!me) return;
-  if (confirm(`Delete @${me} from this computer?\n\nYour ULTRA ID is removed. It can't be undone, and you'll make a new ULTRA ID to keep using ULTRA.`)) send('iddelete');
+  if (confirm(`Delete @${me} from this computer?\n\nYour ULTRA ID and its Cell sheets are removed. It can't be undone, and you'll make a new ULTRA ID to keep using ULTRA.`)) send('iddelete');
 };
 // ── first launch: ULTRA needs an ULTRA ID before anything else ──
 let idGate = false;
@@ -2977,6 +2977,7 @@ const RT_TYPES = {
   read: { t: 'Read + ask AI', g: 'ai', ins: [['in', 'x', ''], ['ctx', 't', 'context']], outs: [['out', 'x', ''], ['ans', 't', 'answer']], d: 'AI reads an area' },
   last: { t: "Last run's answer", g: 'ai', ins: [], outs: [['ans', 't', 'answer']], d: 'what the last run found' },
   wait: { t: 'Wait', g: 'flow', ins: [['in', 'x', '']], outs: [['out', 'x', '']], d: '' },
+  if: { t: 'Only if', g: 'flow', ins: [['in', 'x', ''], ['val', 't', 'answer']], outs: [['out', 'x', 'then']], d: 'goes on only when an answer says so' },
   notify: { t: 'Notify me', g: 'tell', ins: [['in', 'x', ''], ['text', 't', 'message']], outs: [['out', 'x', '']], d: 'sends you a notification' },
 };
 // Nodes change size (a prompt box dragged taller): the wires follow.
@@ -3138,6 +3139,12 @@ function rtCompile(g) {
     else if (n.type === 'key') steps.push({ kind: 'key', key: f.key || 'Enter' });
     else if (n.type === 'scroll') steps.push({ kind: 'scroll', dir: f.dir || 'down' });
     else if (n.type === 'wait') steps.push({ kind: 'wait', secs: +f.secs || 2 });
+    else if (n.type === 'if') {
+      const r = ref('val'), cond = f.cond || 'yes';
+      if (!r) { errs.push('an "Only if" node needs an answer wired into it'); bad.add(n.id); }
+      if (cond !== 'yes' && !String(f.want || '').trim()) { errs.push('an "Only if" node has no text to look for'); bad.add(n.id); }
+      steps.push({ kind: 'if', text: r, cond, want: f.want || '' });
+    }
     else if (n.type === 'notify') {
       const r = ref('text');
       if (!r && !String(f.text || '').trim() && !(f.target && f.target.sel)) { errs.push('a "Notify me" node has nothing to say: pick a box, write a message or wire an answer in'); bad.add(n.id); }
@@ -3188,6 +3195,7 @@ function rtFields(n) {
     case 'key': return `<select data-f="key">${RT_KEYS.map((k) => `<option>${k}</option>`).join('')}</select>`;
     case 'scroll': return `<select data-f="dir"><option value="down">down a screen</option><option value="up">up a screen</option><option value="bottom">to the bottom</option><option value="top">to the top</option></select>`;
     case 'wait': return `<label><input type="number" data-f="secs" min="0" max="600" step="0.5" style="width:80px"> seconds</label>`;
+    case 'if': return `<select data-f="cond"><option value="yes">the answer says yes</option><option value="has">the answer has…</option><option value="not">the answer doesn't have…</option></select><input type="text" data-f="want" placeholder="text to look for (has / doesn't have)" spellcheck="false">`;
     case 'read': return pick('the whole page (or pick an area)') + `<textarea data-f="prompt" placeholder="what should the AI do with it? e.g. list new assignments and due dates" spellcheck="false"></textarea>`;
     case 'notify': return pick('a box on the page (optional)') + `<input type="text" data-f="text" placeholder="message (optional)" spellcheck="false"><label><input type="checkbox" data-f="changed"> only when it's different from last time</label>`;
     case 'last': return '';

@@ -13,6 +13,7 @@
 
 mod audio;
 mod blocker;
+mod cells;
 mod crash;
 mod downloads;
 mod edition;
@@ -1615,6 +1616,9 @@ impl App {
     /// A live ULTRA page's request: `{"a": action, ...}`. Answers with its fresh data.
     fn page_cmd(&mut self, i: usize, v: &Value) {
         let page = self.tabs[i].url.clone();
+        if page == "ultra://cell" || page.starts_with("ultra://cell/") {
+            return self.cell_cmd(i, &page, v);
+        }
         let id = v["id"].as_u64().and_then(|id| self.idx(id));
         match (page.as_str(), v["a"].as_str().unwrap_or("")) {
             ("ultra://history", "ready") => {}
@@ -1671,6 +1675,58 @@ impl App {
         })
     }
 
+    /// This ULTRA ID's Cell folder and @handle (Cell needs an ULTRA ID).
+    fn cell_dir(&self) -> Option<(std::path::PathBuf, String)> {
+        self.me.as_ref().map(|m| (cells::folder(&self.data_dir, &m.id), m.handle.clone()))
+    }
+
+    /// ultra://cell (the list) and ultra://cell/<id> (a sheet) asking for or changing sheets.
+    fn cell_cmd(&mut self, i: usize, page: &str, v: &Value) {
+        let sheet = page.strip_prefix("ultra://cell/").map(str::to_string);
+        match (sheet.as_deref(), v["a"].as_str().unwrap_or("")) {
+            (_, "ready") => {}
+            (None, "new") => {
+                if let Some(id) = self.cell_dir().and_then(|(dir, _)| cells::create(&dir)) {
+                    self.navigate(i, &format!("ultra://cell/{id}"));
+                }
+                return;
+            }
+            (None, "delete") => {
+                if let (Some((dir, _)), Some(id)) = (self.cell_dir(), v["id"].as_str()) {
+                    cells::delete(&dir, id);
+                }
+            }
+            (Some(id), "save") => {
+                let res = match self.cell_dir() {
+                    Some((dir, _)) => cells::save(&dir, id, v),
+                    None => Err("create an ULTRA ID to save sheets".into()),
+                };
+                let js = match res {
+                    Ok(_) => "window.ultraSaved && window.ultraSaved(true)".to_string(),
+                    Err(e) => format!("window.ultraSaved && window.ultraSaved(false, {})", json!(e)),
+                };
+                if let Some(view) = &self.tabs[i].view {
+                    let _ = view.evaluate_script(&js);
+                }
+                return;
+            }
+            _ => return,
+        }
+        self.push_page(i);
+    }
+
+    /// What a Cell page shows: the list of sheets, or one sheet.
+    fn cell_json(&self, url: &str) -> Value {
+        let Some((dir, me)) = self.cell_dir() else { return json!({ "noid": true }) };
+        match url.strip_prefix("ultra://cell/") {
+            None => json!({ "me": me, "items": cells::list(&dir) }),
+            Some(id) => match cells::load(&dir, id) {
+                Some(s) => json!({ "me": me, "sheet": cells::to_json(&s) }),
+                None => json!({ "missing": true }),
+            },
+        }
+    }
+
     /// Send a live ULTRA page its data (it renders it with `ultraData`).
     fn push_page(&self, i: usize) {
         if !self.on_own_page(i) {
@@ -1686,6 +1742,7 @@ impl App {
                 json!({ "items": items, "now": now })
             }
             "ultra://memory" => self.memory_json(),
+            u if u == "ultra://cell" || u.starts_with("ultra://cell/") => self.cell_json(u),
             _ => return,
         };
         let _ = v.evaluate_script(&format!("window.ultraData && window.ultraData({data})"));
@@ -3289,6 +3346,10 @@ impl App {
             }
             // Delete the ULTRA ID from this computer.
             "iddelete" => {
+                // With the Cell sheets saved to it.
+                if let Some(m) = &self.me {
+                    let _ = std::fs::remove_dir_all(cells::folder(&self.data_dir, &m.id));
+                }
                 identity::remove(&self.data_dir);
                 self.me = None;
                 self.toast("ULTRA ID deleted from this computer");
@@ -3672,7 +3733,7 @@ impl App {
         if let Some(body) = msg.strip_prefix("page:") {
             // ultra://history and ultra://memory asking for their data or acting on it (only
             // from those pages themselves).
-            if matches!(self.tabs[i].url.as_str(), "ultra://history" | "ultra://memory") && self.on_own_page(i) {
+            if pages::is_live(&self.tabs[i].url) && self.on_own_page(i) {
                 if let Ok(v) = serde_json::from_str::<Value>(body) {
                     if v["k"].as_str() == Some(pages::secret()) {
                         self.page_cmd(i, &v);
