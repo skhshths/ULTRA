@@ -203,6 +203,16 @@ fn host_of(u: &str) -> String {
     url::Url::parse(u).ok().and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_ascii_lowercase())).unwrap_or_default()
 }
 
+/// scheme://host:port ("" if it isn't a web address). "www." is the same site.
+fn origin_of(u: &str) -> String {
+    let Ok(u) = url::Url::parse(u) else { return String::new() };
+    let (Some(h), Some(port)) = (u.host_str(), u.port_or_known_default()) else { return String::new() };
+    if !matches!(u.scheme(), "http" | "https") {
+        return String::new();
+    }
+    format!("{}://{}:{port}", u.scheme(), h.trim_start_matches("www.").to_ascii_lowercase())
+}
+
 /// AI answers are page-made text: one typed into a page is kept short and plain.
 fn typed(s: String) -> String {
     s.chars().filter(|c| !c.is_control() || *c == '\n').take(2000).collect()
@@ -320,6 +330,8 @@ pub struct Run {
     pub next: Option<Instant>,
     /// This run was started by hand ("run now"/"test"): it doesn't loop.
     once: bool,
+    /// The sites the page may be on (after an open step made from an AI answer); empty: any.
+    guard: Vec<String>,
 }
 
 pub struct Picker {
@@ -706,6 +718,21 @@ impl App {
                 }
                 Wait::Settle { min, max } if now >= min && (!run.loading || now >= max) => {
                     self.routes.runs[ri].wait = Wait::None;
+                    // A page opened from an AI answer that went on (redirected) to another site.
+                    let r = &self.routes.runs[ri];
+                    let at = r.view.as_ref().and_then(|v| v.url().ok()).unwrap_or_default();
+                    let o = origin_of(&at);
+                    if !r.guard.is_empty() && !o.is_empty() && !r.guard.contains(&o) {
+                        {
+                            if let Some(v) = &r.view {
+                                let _ = v.load_url("about:blank");
+                            }
+                            self.route_fail(ri, &format!("the page went on to {}; AI-made addresses only open on sites this route already uses", clip(&host_of(&at), 60)));
+                            changed = true;
+                            ri += 1;
+                            continue;
+                        }
+                    }
                     self.route_step(ri);
                     changed = true;
                 }
@@ -750,6 +777,7 @@ impl App {
         run.taken = 0;
         run.started = Instant::now();
         run.loading = false;
+        run.guard.clear();
         self.route_step(ri);
     }
 
@@ -802,19 +830,28 @@ impl App {
         let n = run.step + 1;
         match s.kind.as_str() {
             "open" => {
-                let u = resolve(fill(&s.url, &run.reads, &last).trim(), &self.cfg.search);
+                let filled = fill(&s.url, &run.reads, &last);
+                let u = resolve(filled.trim(), &self.cfg.search);
+                run.guard.clear();
                 if !web(&u) {
                     return self.route_fail(ri, &format!("step {n}: \"{}\" isn't a web address", clip(&s.url, 80)));
                 }
                 // An address made from an AI answer (which comes from page text) only goes to a site
                 // the route already uses, or to a search: a page can't send the signed-in tab elsewhere.
+                // Where the page ends up is checked again once it has loaded (redirects).
                 if fills(&s.url) {
-                    let h = host_of(&u);
-                    let mut ok: Vec<String> = self.routes.list.iter().find(|r| r.id == run.route).map(|r| r.steps.iter().filter(|x| x.kind == "open" && !fills(&x.url)).map(|x| host_of(&resolve(x.url.trim(), &self.cfg.search))).collect()).unwrap_or_default();
-                    ok.push(host_of(&resolve("ultra", &self.cfg.search)));
-                    if h.is_empty() || !ok.contains(&h) {
-                        return self.route_fail(ri, &format!("step {n}: an AI answer pointed to {}; AI-made addresses only open on sites this route already uses", clip(&h, 60)));
+                    let o = origin_of(&u);
+                    let mut ok: Vec<String> = self.routes.list.iter().find(|r| r.id == run.route).map(|r| r.steps.iter().filter(|x| x.kind == "open" && !fills(&x.url)).map(|x| origin_of(&resolve(x.url.trim(), &self.cfg.search))).filter(|o| !o.is_empty()).collect()).unwrap_or_default();
+                    // A search only when ULTRA made it from plain text (the answer itself is never an address).
+                    let f = filled.trim().to_ascii_lowercase();
+                    let searched = !f.contains("://") && !super::looks_like_host(filled.trim()) && u.starts_with(super::search_url(&self.cfg.search));
+                    if searched {
+                        ok.push(o.clone());
                     }
+                    if o.is_empty() || !ok.contains(&o) {
+                        return self.route_fail(ri, &format!("step {n}: an AI answer pointed to {}; AI-made addresses only open on sites this route already uses", clip(&host_of(&u), 60)));
+                    }
+                    run.guard = ok;
                 }
                 run.log.push(format!("step {n}: open {}", clip(&u, 90)));
                 run.loading = true;
@@ -1178,6 +1215,7 @@ impl Run {
             log: Vec::new(),
             next: Some(at),
             once: false,
+            guard: Vec::new(),
         }
     }
 }
@@ -1217,6 +1255,10 @@ mod tests {
         assert_eq!(fill("{{read1}}+{{read2}} vs {{last}} {{read3}}", &reads, "L"), "A+B vs L {{read3}}");
         assert!(fills("go {{read1}}") && fills("{{last}}") && !fills("plain"));
         assert_eq!(host_of("https://www.Example.com/a"), "example.com");
+        assert_eq!(origin_of("https://www.Example.com/a"), "https://example.com:443");
+        assert_ne!(origin_of("http://example.com/"), origin_of("https://example.com/"));
+        assert_ne!(origin_of("https://example.com:8443/"), origin_of("https://example.com/"));
+        assert_eq!(origin_of("file:///c:/x"), "");
         assert_eq!(typed("a\u{7}b\nc".into()), "ab\nc");
         let js = picker_js("read", "pick", "k\"ey");
         assert!(js.contains(r#""k\"ey""#) && js.contains("routepick:"));
