@@ -204,7 +204,10 @@ body.sizing-h, body.sizing-h * { cursor: grabbing !important; }
 .pbox { width: min(620px, 92%); border: 1px solid #2c2c2c; background: #161616; transform: translateY(-6px);
   transition: transform var(--med) var(--ease); }
 #pal.on .pbox, #ts.on .pbox { transform: none; }
-#ts { display: flex; justify-content: center; align-items: flex-start; padding-top: 10vh; background: rgba(20,20,20,.55); }
+#ts, #up { display: flex; justify-content: center; align-items: flex-start; padding-top: 10vh; background: rgba(20,20,20,.55); }
+#up.on .pbox { transform: none; }
+#upq { flex: 1; height: 40px; background: none; border: 0; outline: 0; color: var(--fg); font: 13px Consolas, monospace; }
+#uplist .pi { cursor: pointer; }
 #tsq { flex: 1; height: 40px; background: none; border: 0; outline: 0; color: var(--fg); font: 13px Consolas, monospace; }
 #tslist { max-height: 52vh; overflow-y: auto; }
 #tslist .pi { cursor: pointer; }
@@ -917,6 +920,11 @@ body.noscs .hp .scs { display: none; }
   <div id="lolist"></div>
   <div class="pft">enter save / open · ↑↓ choose · shift+del forget · esc close</div>
 </div></div>
+<div id="up" class="ovl" tabindex="-1"><div class="pbox">
+  <div class="pin"><span>ultra://</span><input id="upq" placeholder="open one of ULTRA's pages…" spellcheck="false" autocomplete="off"></div>
+  <div id="uplist"></div>
+  <div class="pft">↑↓ choose · enter open · esc close</div>
+</div></div>
 <div id="ts" class="ovl" tabindex="-1"><div class="pbox">
   <div class="pin"><span>⌕</span><input id="tsq" placeholder="search every tab: open, asleep, any workspace…" spellcheck="false" autocomplete="off"></div>
   <div id="tslist"></div>
@@ -1106,6 +1114,7 @@ window.ultra = {
   settings(on) { setCfg(on); },
   palette(on) { setPal(on); },
   tabsearch(on) { setTs(on); },
+  ultrapages(on) { setUp(on); },
   layouts(on) { setLo(on); },
   tabpull(on, x, y) { setTp(on, x, y); },
   omnibar(on) { setOmni(on); },
@@ -1352,7 +1361,7 @@ $('#dl-clear').onclick = () => send('dl', ['clear', 0]);
   const groups = [
     ['TABS', [[`${M}+t`, 'new tab'], [`${M}+w`, 'close tab'], [`${M}+shift+t`, 'reopen closed tab'], [`${M}+1‥8`, 'jump to tab'],
       [`${M}+9`, 'last tab'], ['middle-click', 'close a tab'], ['right-click', 'put a tab to sleep']]],
-    ['PANES', [[`${M}+shift+e`, 'new pane at cursor'], ['ctrl+tab', 'pull a tab to cursor (list at the mouse)'], [`${M}+shift+w`, 'close pane at cursor'], [`${M}+shift+a`, 'search every tab'], [`${M}+shift+b`, 'find in page'], [`${M}+shift+o`, 'save / open layouts'], ['ctrl+`', 'AI chat that can use your tabs (free, on this PC)'], ['ctrl+shift+q', 'hide pane, keep its tab'],
+    ['PANES', [[`${M}+shift+e`, 'new pane at cursor'], ['ctrl+tab', 'pull a tab to cursor (list at the mouse)'], [`${M}+shift+w`, 'close pane at cursor'], [`${M}+shift+a`, 'search every tab'], [`${M}+shift+b`, 'find in page'], [`${M}+shift+u`, "ULTRA's pages (ultra://)"], [`${M}+shift+o`, 'save / open layouts'], ['ctrl+`', 'AI chat that can use your tabs (free, on this PC)'], ['ctrl+shift+q', 'hide pane, keep its tab'],
       [`${M}+shift+r`, 'blank tab at cursor'], [`${M}+shift+f`, 'zoom pane at cursor'], [`${M}+${A}+arrows`, 'move focus between panes'],
       ['click', 'focus a pane'], ['drag a gap', 'snap the pane beside it along the whole side']]],
     ['WORKSPACES', [[`${M}+${A}+1‥9`, 'switch workspace'], [`${M}+${A}+shift+1‥9`, 'send tab to workspace'],
@@ -1623,6 +1632,7 @@ function setOmni(on) {
     omniHook();
     for (const [open, close] of [[ovOn, setOv], [cfgOn, setCfg], [palOn, setPal], [dlOn, setDl], [vbOn, setVb], [tourOn, setTour]]) if (open) close(false);
     if (typeof tsOn !== 'undefined' && tsOn) setTs(false);
+    if (typeof upOn !== 'undefined' && upOn) setUp(false);
     if (typeof loOn !== 'undefined' && loOn) setLo(false);
     if (typeof upOn !== 'undefined' && upOn) setUp(false);
     if (typeof tpOn !== 'undefined' && tpOn) setTp(false);
@@ -1720,6 +1730,42 @@ $('#tsq').addEventListener('keydown', (e) => {
 });
 $('#tslist').addEventListener('click', (e) => { const r = e.target.closest('[data-n]'); if (r) goTs(+r.dataset.n); });
 $('#ts').addEventListener('mousedown', (e) => { if (e.target.id === 'ts') closeTs(); });
+// ── ULTRA's pages (ctrl+shift+u): every ultra:// address in one list (same list as pages.rs) ──
+const UPAGES = [['cell', 'spreadsheets saved to your ULTRA ID'], ['history', "everywhere you've been, searchable"], ['memory', 'what each tab is using; sleep the heavy ones'],
+  ['settings', 'settings'], ['downloads', 'downloads'], ['about', 'about ULTRA and its pages'],
+  ['privacy', 'privacy policy'], ['terms', 'terms of use'], ['licenses', 'license and third-party notices']];
+let upOn = false, upItems = [], upSel = 0;
+function setUp(on) {
+  if (on && aiOn) setAi(false);
+  upOn = on;
+  $('#up').classList.toggle('on', on);
+  if (on) {
+    if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (tourOn) setTour(false); if (tsOn) setTs(false);
+    if (typeof loOn !== 'undefined' && loOn) setLo(false);
+    if (typeof tpOn !== 'undefined' && tpOn) setTp(false);
+    if (typeof omniOn !== 'undefined' && omniOn) setOmni(false);
+    $('#upq').value = ''; upSel = 0; drawUp(); setTimeout(() => $('#upq').focus(), 0);
+  } else $('#upq').blur();
+  renderPanes();
+}
+function closeUp() { setUp(false); send('ultrapages', false); }
+function drawUp() {
+  const q = $('#upq').value.trim().toLowerCase().replace(/^ultra:\/*/, '');
+  upItems = UPAGES.filter(([n, d]) => !q || n.startsWith(q) || d.includes(q));
+  upSel = Math.min(upSel, Math.max(0, upItems.length - 1));
+  $('#uplist').innerHTML = upItems.length ? upItems.map(([n, d], i) => `<div class="pi${i === upSel ? ' sel' : ''}" data-n="${i}"><span class="k">ultra://${esc(n)}</span><span class="d">${esc(d)}</span></div>`).join('')
+    : '<div class="pi"><span class="a">no page matches</span></div>';
+}
+function goUp(i) { const it = upItems[i]; if (!it) return; closeUp(); send('newurl', 'ultra://' + it[0]); }
+$('#upq').addEventListener('input', () => { upSel = 0; drawUp(); });
+$('#upq').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { upSel = Math.min(upSel + 1, upItems.length - 1); drawUp(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { upSel = Math.max(upSel - 1, 0); drawUp(); e.preventDefault(); }
+  else if (e.key === 'Enter') { goUp(upSel); e.preventDefault(); }
+  else if (e.key === 'Escape') { closeUp(); e.preventDefault(); e.stopPropagation(); }
+});
+$('#uplist').addEventListener('click', (e) => { const r = e.target.closest('[data-n]'); if (r) goUp(+r.dataset.n); });
+$('#up').addEventListener('mousedown', (e) => { if (e.target.id === 'up') closeUp(); });
 // ── layouts (ctrl+shift+o): save this workspace's panes and tabs under a name, or open a saved one ──
 let loOn = false, loItems = [], loSel = 0;
 function setLo(on) {
@@ -2878,7 +2924,7 @@ function setAi(on) {
   $('#ai').classList.toggle('on', on);
   if (on) {
     if (ovOn) setOv(false); if (cfgOn) setCfg(false); if (palOn) setPal(false); if (dlOn) setDl(false); if (tourOn) setTour(false);
-    if (tsOn) setTs(false); if (loOn) setLo(false); if (tpOn) setTp(false); if (omniOn) setOmni(false);
+    if (tsOn) setTs(false); if (upOn) setUp(false); if (loOn) setLo(false); if (tpOn) setTp(false); if (omniOn) setOmni(false);
     aiSeen = (AI.log || []).length;
     $('#aibtn').classList.remove('unread');
     send('aistate');
@@ -3457,6 +3503,7 @@ document.addEventListener('keydown', (e) => {
   else if (c && e.shiftKey && code === 'KeyW') m = 'closeat';
   else if (c && e.shiftKey && code === 'KeyB') m = 'find';
   else if (c && e.shiftKey && code === 'KeyA') m = 'tabsearch';
+  else if (c && e.shiftKey && code === 'KeyU') m = 'ultrapages';
   else if (c && e.shiftKey && code === 'KeyO') m = 'layouts';
   else if (e.ctrlKey && !e.metaKey && e.shiftKey && code === 'KeyQ') m = 'hideat';
   else if (c && e.shiftKey && code === 'KeyF') m = 'zoom';

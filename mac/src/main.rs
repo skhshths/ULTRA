@@ -723,6 +723,7 @@ fn shortcut(vk: u32, ctrl: bool, shift: bool, alt: bool) -> Option<String> {
         (false, true, None, Some('E')) => "mvnew".into(),
         (false, true, None, Some('W')) => "closeat".into(),
         (false, true, None, Some('A')) => "tabsearch".into(),
+        (false, true, None, Some('U')) => "ultrapages".into(),
         (false, true, None, Some('O')) => "layouts".into(),
         (false, true, None, Some('B')) => "find".into(),
         (false, true, None, Some('Q')) => "hideat".into(),
@@ -3187,7 +3188,7 @@ impl App {
             }
             "aisend" | "aistop" | "ainew" | "aisetup" | "aimodel" | "aistate" => self.agent_cmd(cmd, arg),
             c if c.starts_with("route") => self.route_cmd(c, arg),
-            "overview" | "settings" | "palette" | "urlpanel" | "downloads" | "vibepanel" | "tabsearch" | "omnibar" | "layouts" | "claude" => {
+            "overview" | "settings" | "palette" | "urlpanel" | "downloads" | "vibepanel" | "tabsearch" | "omnibar" | "ultrapages" | "layouts" | "claude" => {
                 // These panels cover the content area, so pages are hidden while open.
                 let on = arg.as_bool().unwrap_or(!self.overlay);
                 self.overlay = on;
@@ -4037,7 +4038,7 @@ impl App {
             self.command("dir", &json!(d));
         } else if matches!(
             msg,
-            "new" | "close" | "next" | "prev" | "reopen" | "back" | "fwd" | "focusurl" | "overview" | "settings" | "palette" | "mvnew" | "closeat" | "hideat" | "tabsearch" | "find" | "omnibar" | "layouts" | "tabpull" | "claude"
+            "new" | "close" | "next" | "prev" | "reopen" | "back" | "fwd" | "focusurl" | "overview" | "settings" | "palette" | "mvnew" | "closeat" | "hideat" | "tabsearch" | "find" | "omnibar" | "ultrapages" | "layouts" | "tabpull" | "claude"
                 | "zoom" | "lock" | "bookmark" | "reader" | "blankat" | "downloads" | "reload"
         ) {
             self.command(msg, &Value::Null);
@@ -4524,6 +4525,7 @@ mod tests {
         assert_eq!(shortcut(k('W'), true, true, false).as_deref(), Some("closeat"));
         assert_eq!(shortcut(k('Q'), true, true, false).as_deref(), Some("hideat"));
         assert_eq!(shortcut(k('A'), true, true, false).as_deref(), Some("tabsearch"));
+        assert_eq!(shortcut(k('U'), true, true, false).as_deref(), Some("ultrapages"));
         assert_eq!(shortcut(k('O'), true, true, false).as_deref(), Some("layouts"));
         assert_eq!(shortcut(k('B'), true, true, false).as_deref(), Some("find"));
         assert_eq!(shortcut(k('3'), true, false, false).as_deref(), Some("tab:3"));
