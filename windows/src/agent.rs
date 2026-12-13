@@ -313,7 +313,7 @@ const label = (el) => {
     let p = el.parentElement, k = 0; while (!byId && p && k < 3 && !(p.innerText || '').trim()) { p = p.parentElement; k++; }
     t = byId || (p && (p.innerText || '').length < 300 ? p.innerText : '') || (el.nextSibling && el.nextSibling.textContent) || '';
   }
-  return clip(t || el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('alt') || (el.querySelector && el.querySelector('img[alt]') && el.querySelector('img[alt]').alt) || el.value || el.name || '', 90);
+  return clip(t || el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('alt') || (el.querySelector && el.querySelector('img[alt]') && el.querySelector('img[alt]').alt) || (/^(submit|button|reset)$/.test(el.type || '') && el.tagName === 'INPUT' ? el.value : '') || el.name || '', 90);
 };
 // Selected or not, for things that can be: radio buttons, checkboxes, options, switches, tabs.
 const state = (el) => {
