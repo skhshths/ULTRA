@@ -27,7 +27,7 @@ fn profile(v: &WebView) -> Option<ICoreWebView2Profile7> {
 
 /// What the extension's toolbar button opens: manifest v3 `action`, or v2 `browser_action`.
 pub fn popup_of(folder: &Path) -> String {
-    let m: Value = std::fs::read_to_string(folder.join("manifest.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null);
+    let m: Value = std::fs::read_to_string(folder.join("manifest.json")).ok().and_then(|s| serde_json::from_str(s.trim_start_matches('\u{feff}')).ok()).unwrap_or(Value::Null);
     let p = m["action"]["default_popup"].as_str().or(m["browser_action"]["default_popup"].as_str()).unwrap_or("");
     p.trim_start_matches('/').chars().filter(|c| !c.is_control()).take(300).collect()
 }

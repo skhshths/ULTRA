@@ -490,7 +490,7 @@ impl App {
         }
         let Some(v) = &self.tabs[i].view else { return };
         let proxy = self.proxy.clone();
-        let js = WATCH_JS.replace("__X__", &x.to_string()).replace("__Y__", &y.to_string());
+        let js = WATCH_JS.replace("__X__", &x.to_string()).replace("__Y__", &y.to_string()).replace("__S__", &self.window.scale_factor().to_string());
         let _ = v.evaluate_script_with_callback(&js, move |r| {
             let _ = proxy.send_event(UserEvent::RouteWatched(crate::agent::unwrap_js(&r)));
         });
@@ -1423,7 +1423,9 @@ pub fn os_notify_clear(hwnd: isize) {
 /// "Watch this": what's at the right-clicked spot (the nearest element with text), with a
 /// selector for it, built like the picker's.
 const WATCH_JS: &str = r#"(() => {
-const X = __X__, Y = __Y__;
+// WebView2 gives the spot in screen points (DIPs): CSS pixels times the page's own zoom, which is
+// devicePixelRatio over the display's scale (S).
+const X = __X__, Y = __Y__, S = __S__;
 const okId = (id) => id && !/\d{4,}|^\d|[:.]/.test(id) && document.querySelectorAll('#' + CSS.escape(id)).length === 1;
 const path = (el) => {
   const parts = [];
@@ -1438,9 +1440,8 @@ const path = (el) => {
   return parts;
 };
 const txt = (el) => String(el.innerText || el.value || '').replace(/[ \t]+/g, ' ').trim();
-// WebView2 gives the spot in physical pixels; the page works in CSS pixels.
-const d = devicePixelRatio || 1;
-let el = document.elementFromPoint(X / d, Y / d);
+const z = (devicePixelRatio || 1) / (S || 1);
+let el = document.elementFromPoint(X / z, Y / z);
 for (let k = 0; el && k < 6 && !txt(el); k++) el = el.parentElement;
 if (!el || el === document.body || el === document.documentElement) return JSON.stringify({ none: true });
 const label = String(el.getAttribute('aria-label') || el.getAttribute('title') || txt(el) || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -1461,7 +1462,7 @@ pub fn watch_menu(v: &WebView, proxy: tao::event_loop::EventLoopProxy<UserEvent>
     let Ok(env) = env else { return };
     let h = ContextMenuRequestedEventHandler::create(Box::new(move |_, args| {
         let Some(args) = args else { return Ok(()) };
-        unsafe {
+        let r: windows_core::Result<()> = (|| unsafe {
             let mut pt = POINT::default();
             let _ = args.Location(&mut pt);
             let item = env.CreateContextMenuItem(&HSTRING::from("Watch this"), None, COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND)?;
@@ -1476,8 +1477,15 @@ pub fn watch_menu(v: &WebView, proxy: tao::event_loop::EventLoopProxy<UserEvent>
             let mut n = 0u32;
             items.Count(&mut n)?;
             items.InsertValueAtIndex(n, &item)?;
-        }
-        Ok(())
+            // Test builds (ULTRA_MENU_AUTOPICK): pick the item at once and show no menu, so live tests
+            // go through the real right-click event without a menu on the screen.
+            if crate::edition::TEST_SWITCHES && std::env::var_os("ULTRA_MENU_AUTOPICK").is_some() {
+                let _ = proxy.send_event(UserEvent::RouteWatch(slot, x, y));
+                args.SetHandled(true)?;
+            }
+            Ok(())
+        })();
+        r
     }));
     let mut tok = 0i64;
     unsafe {
