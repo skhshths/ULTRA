@@ -180,6 +180,10 @@ have several tabs visible at once, use arrange_tabs.\n\
 - Tab numbers are your own labels: the person doesn't see them, so in the chat describe tabs by their title or \
 site, not their number.\n\
 - Only say something happened when a tool's result says so. If you're not sure what's on screen, call list_tabs.\n\
+- When a click result says \"is NOT selected\", it didn't work: read the page again and try another element for \
+the same thing. When the person says something didn't work, read the page again and fix it; don't just repeat \
+your answer.\n\
+- When the person's message is \"about\" a page, that is the tab to work in.\n\
 - Keep going until the task is done, then say briefly what you did and found. Ask the person when something is \
 ambiguous instead of guessing.\n\
 - For a task with several parts (research, then writing; several sites), first call plan with 3 to 8 short \
@@ -282,19 +286,54 @@ const shown = (el) => { const r = el.getClientRects(); if (!r.length) return fal
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
 const secret = (el) => { const t = (el.type || '').toLowerCase(), ac = (el.autocomplete || '').toLowerCase(), nm = ((el.name || '') + ' ' + (el.id || '')).toLowerCase();
   return t === 'password' || ac.startsWith('cc-') || ac.includes('one-time-code') || /card.?num|cc.?num|cvv|cvc|security.?code/.test(nm); };
-const label = (el) => {
-  const id = el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]');
-  return clip(el.getAttribute('aria-label') || (id && id.innerText) || el.innerText || el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('alt') || (el.querySelector && el.querySelector('img[alt]') && el.querySelector('img[alt]').alt) || el.name || '', 70);
+// The page and the frames inside it that come from the same site (a quiz is often in one).
+// Frames from other sites can't be read from here; they're counted.
+const docs = () => {
+  const out = [document]; let other = 0;
+  for (let k = 0; k < out.length && out.length < 12; k++) {
+    for (const f of out[k].querySelectorAll('iframe, frame')) {
+      let d = null; try { d = f.contentDocument; } catch (_) {}
+      if (d && d.documentElement) { if (shownIn(f)) out.push(d); } else if (shownIn(f)) other++;
+    }
+  }
+  docs.other = other; return out;
 };
-const find = (n) => document.querySelector('[data-ultra-ai="' + (n | 0) + '"]');
-const center = (el) => { const r = el.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true, view: window }; };
+const shownIn = (f) => { const r = f.getBoundingClientRect(); return r.width > 30 && r.height > 30; };
+// Where an element's frame sits on the page (0,0 for the page itself).
+const offset = (el) => { let x = 0, y = 0, w = el.ownerDocument.defaultView;
+  while (w && w !== window && w.frameElement) { const r = w.frameElement.getBoundingClientRect(); x += r.left + w.frameElement.clientLeft; y += r.top + w.frameElement.clientTop; w = w.parent; }
+  return { x, y }; };
+const label = (el) => {
+  const id = el.id && el.ownerDocument.querySelector('label[for="' + CSS.escape(el.id) + '"]');
+  const own = (el.labels && el.labels[0]) || id || (el.closest && el.closest('label'));
+  let t = el.getAttribute('aria-label') || (own && own.innerText) || el.innerText;
+  // A bare radio button or checkbox: the answer text is usually right next to it.
+  if (!t && (el.type === 'radio' || el.type === 'checkbox' || /^(radio|checkbox|option)$/.test(el.getAttribute('role') || ''))) {
+    const lb = el.getAttribute('aria-labelledby'), byId = lb && lb.split(/\s+/).map((i) => el.ownerDocument.getElementById(i)).filter(Boolean).map((e) => e.innerText).join(' ');
+    let p = el.parentElement, k = 0; while (!byId && p && k < 3 && !(p.innerText || '').trim()) { p = p.parentElement; k++; }
+    t = byId || (p && (p.innerText || '').length < 300 ? p.innerText : '') || (el.nextSibling && el.nextSibling.textContent) || '';
+  }
+  return clip(t || el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('alt') || (el.querySelector && el.querySelector('img[alt]') && el.querySelector('img[alt]').alt) || el.value || el.name || '', 90);
+};
+// Selected or not, for things that can be: radio buttons, checkboxes, options, switches, tabs.
+const state = (el) => {
+  const t = (el.type || '').toLowerCase(), role = el.getAttribute('role') || '';
+  if (el.tagName === 'INPUT' && (t === 'radio' || t === 'checkbox')) return el.checked;
+  for (const a of ['aria-checked', 'aria-selected', 'aria-pressed']) { const v = el.getAttribute(a); if (v === 'true' || v === 'false') return v === 'true'; }
+  if (/^(radio|checkbox|option|switch|tab)$/.test(role)) return false;
+  const inner = el.tagName === 'LABEL' ? el.control : el.querySelector && el.querySelector('input[type=radio], input[type=checkbox], [aria-checked]');
+  return inner && inner !== el ? state(inner) : null;
+};
+const find = (n) => { for (const d of docs()) { const el = d.querySelector('[data-ultra-ai="' + (n | 0) + '"]'); if (el) return el; } return null; };
+const center = (el) => { const r = el.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true, view: el.ownerDocument.defaultView }; };
 window.__ultraAI = {
   read() {
-    document.querySelectorAll('[data-ultra-ai]').forEach((e) => e.removeAttribute('data-ultra-ai'));
+    const ds = docs();
+    ds.forEach((d) => d.querySelectorAll('[data-ultra-ai]').forEach((e) => e.removeAttribute('data-ultra-ai')));
     const all = [];
-    for (const el of document.querySelectorAll(SEL)) { if (all.length >= 3000) break; if (shown(el) && !el.disabled) all.push(el); }
+    for (const d of ds) for (const el of d.querySelectorAll(SEL)) { if (all.length >= 3000) break; if (shown(el) && !el.disabled) all.push(el); }
     // The ones on screen first, then the rest, up to the limit; listed in page order.
-    const seen = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+    const seen = (el) => { const r = el.getBoundingClientRect(), o = offset(el); return r.bottom + o.y > 0 && r.top + o.y < innerHeight && r.right + o.x > 0 && r.left + o.x < innerWidth; };
     const keep = new Set(all.filter(seen).concat(all.filter((e) => !seen(e))).slice(0, __ELEMENTS__));
     const out = []; let n = 0;
     for (const el of all) {
@@ -308,24 +347,33 @@ window.__ultraAI = {
       if (tag === 'a' && el.href) line += ' -> ' + clip(el.href, 80);
       if (tag === 'input' || tag === 'textarea') {
         if (secret(el)) line += ' (secret: never type here)';
-        else if (el.type === 'checkbox' || el.type === 'radio') line += el.checked ? ' [checked]' : ' [not checked]';
+        else if (el.type === 'checkbox' || el.type === 'radio') line += el.checked ? ' [selected]' : ' [not selected]';
         else if (el.value) line += ' value="' + clip(el.value, 80) + '"';
-      }
+      } else if (state(el) !== null && /^(radio|checkbox|option|switch|tab|label)$/.test(el.getAttribute('role') || tag)) line += state(el) ? ' [selected]' : ' [not selected]';
+      if (el.ownerDocument !== document) line += ' (in a frame)';
       if (tag === 'select') line += ' selected="' + clip(el.options[el.selectedIndex] && el.options[el.selectedIndex].text, 60) + '" options: ' + clip([...el.options].map((o) => o.text).join(' | '), 200);
       out.push(line);
     }
     const h = Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0);
     const at = h > innerHeight ? Math.round(100 * scrollY / Math.max(1, h - innerHeight)) + '% down' : 'whole page fits';
-    const text = clip((document.body && document.body.innerText) || '', __LIMIT__);
-    return 'Title: ' + document.title + '\nAddress: ' + location.href + '\nScrolled: ' + at + '\n\nText:\n' + text +
+    const text = clip(ds.map((d) => (d.body && d.body.innerText) || '').join('\n\n'), __LIMIT__);
+    const other = docs.other ? '\n(' + docs.other + ' part' + (docs.other > 1 ? 's' : '') + ' of this page come from another site and can\'t be read or clicked from here: the person has to open that part in its own tab, or do it themselves)' : '';
+    return 'Title: ' + document.title + '\nAddress: ' + location.href + '\nScrolled: ' + at + other + '\n\nText:\n' + text +
       '\n\nElements (' + n + (all.length > n ? ', and ' + (all.length - n) + ' more off screen: scroll to reach them' : '') + '):\n' + (out.join('\n') || '(none)');
+  },
+  // After a click: whether element n is selected now ('' when it isn't the kind that can be).
+  check(n) {
+    const el = find(n); if (!el) return '\nElement ' + n + ' is gone now (the page changed): read the page again.';
+    const v = state(el); if (v === null) return '';
+    return v ? '\nChecked: "' + label(el) + '" is now selected.'
+      : '\nChecked: "' + label(el) + '" is NOT selected; the click didn\'t take. Read the page again and click the answer\'s text or its own button instead.';
   },
   // Where to click element n (after scrolling it into view), for a real mouse click.
   at(n) {
     const el = find(n); if (!el) return 'error: no element ' + n + ' on the page now (read the page again)';
     el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-    const r = el.getBoundingClientRect();
-    return JSON.stringify({ x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height / 2, label: label(el) });
+    const r = el.getBoundingClientRect(), o = offset(el);
+    return JSON.stringify({ x: o.x + r.left + Math.min(r.width / 2, 40), y: o.y + r.top + r.height / 2, label: label(el) });
   },
   // Focus element n and select what's in it, so real typing replaces it. A select is set here.
   focus(n, text) {
@@ -334,7 +382,7 @@ window.__ultraAI = {
     if (el.tagName.toLowerCase() === 'select') return this.type(n, text, false);
     el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
     el.focus();
-    if (el.select) el.select(); else if (el.isContentEditable) document.execCommand('selectAll', false, null);
+    if (el.select) el.select(); else if (el.isContentEditable) el.ownerDocument.execCommand('selectAll', false, null);
     return JSON.stringify({ ok: label(el) });
   },
   click(n) {
@@ -353,7 +401,7 @@ window.__ultraAI = {
     el.focus();
     const tag = el.tagName.toLowerCase();
     if (tag === 'input' || tag === 'textarea') {
-      const proto = tag === 'input' ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+      const w = el.ownerDocument.defaultView || window, proto = tag === 'input' ? w.HTMLInputElement.prototype : w.HTMLTextAreaElement.prototype;
       Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, text);
       el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
       el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -362,14 +410,16 @@ window.__ultraAI = {
       if (!o) return 'error: no option "' + text + '"';
       el.value = o.value; el.dispatchEvent(new Event('change', { bubbles: true }));
     } else {
-      document.execCommand('selectAll', false, null);
-      if (!document.execCommand('insertText', false, text)) el.textContent = text;
+      const d = el.ownerDocument;
+      d.execCommand('selectAll', false, null);
+      if (!d.execCommand('insertText', false, text)) el.textContent = text;
     }
     if (enter) this.key('Enter');
     return 'typed into ' + n + (enter ? ' and pressed Enter' : '');
   },
   key(k) {
-    const el = document.activeElement || document.body;
+    let el = document.activeElement || document.body;
+    try { while (el && el.contentDocument && el.contentDocument.activeElement) el = el.contentDocument.activeElement; } catch (_) {}
     const codes = { Enter: 13, Tab: 9, Escape: 27, Backspace: 8, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, PageUp: 33, PageDown: 34, Home: 36, End: 35, ' ': 32 };
     if (k === 'Space') k = ' ';
     const o = { key: k, code: k === ' ' ? 'Space' : k, keyCode: codes[k] || 0, which: codes[k] || 0, bubbles: true, cancelable: true };
@@ -450,9 +500,13 @@ enum Then {
     Page(String),
     /// Wait for the tab to settle (it may be loading a new page).
     Settle(u64),
-    /// The answer is where to click: click there with a real mouse (Windows).
+    /// The answer is where to click: click there with a real mouse (Windows). (tab, element)
     #[allow(dead_code)]
-    Click(u64),
+    Click(u64, u64),
+    /// Settle, then check whether the clicked element is selected now: (tab, element).
+    SettleCheck(u64, u64),
+    /// The check came back: add it to what the click said.
+    Checked(String),
     /// The element is focused: type for real, then maybe Enter (Windows).
     #[allow(dead_code)]
     Type(u64, String, bool),
@@ -460,7 +514,7 @@ enum Then {
 
 enum Wait {
     Js { id: String, then: Then },
-    Settle { id: String, tab: Option<u64>, out: String, min: Instant, max: Instant },
+    Settle { id: String, tab: Option<u64>, out: String, min: Instant, max: Instant, check: Option<u64> },
 }
 
 /// The chat and the run in progress.
@@ -1024,6 +1078,7 @@ impl App {
             if sel.is_empty() { String::new() } else { format!("They selected: \"{sel}\"\n\n") },
             body
         );
+        let tab = self.focus;
         self.agent.ws = self.ws;
         self.agent.steps = 0;
         self.agent.nudges = 0;
@@ -1032,7 +1087,7 @@ impl App {
         self.agent.plan.clear();
         self.push_user(vec![
             json!({ "type": "text", "text": page }),
-            json!({ "type": "text", "text": format!("{text}\n\n(Answer from the page above; use the browser only if it doesn't have what's needed.)") }),
+            json!({ "type": "text", "text": format!("{text}\n\n(This page is tab {tab}. A question about it: answer from the page above. Asked to do something on it (click, pick, fill in, select): do it yourself with the tools on tab {tab} (read_page, then click or type_text), check the results, and don't tell the person how to do it.)") }),
         ]);
         self.agent_request();
     }
@@ -1429,7 +1484,7 @@ Keep working here; \"in a pane\" means it will be on screen when they come back.
 
     fn agent_settle(&mut self, id: &str, tab: Option<u64>, out: String, min: Duration) {
         let now = Instant::now();
-        self.agent.wait = Some(Wait::Settle { id: id.into(), tab, out, min: now + min, max: now + SETTLE_MAX.max(min) });
+        self.agent.wait = Some(Wait::Settle { id: id.into(), tab, out, min: now + min, max: now + SETTLE_MAX.max(min), check: None });
         self.agent.due = Some(now + min);
     }
 
@@ -1581,9 +1636,9 @@ Keep working here; \"in a pane\" means it will be on screen when they come back.
                 let tid = self.tabs[i].id;
                 #[cfg(windows)]
                 if self.agent_on_screen(i) {
-                    return self.agent_js(i, id, &format!("window.__ultraAI.at({el})"), Then::Click(tid));
+                    return self.agent_js(i, id, &format!("window.__ultraAI.at({el})"), Then::Click(tid, el));
                 }
-                self.agent_js(i, id, &format!("window.__ultraAI.click({el})"), Then::Settle(tid))
+                self.agent_js(i, id, &format!("window.__ultraAI.click({el})"), Then::SettleCheck(tid, el))
             }
             "type_text" => {
                 let i = self.agent_page(&a["tab"])?;
@@ -1684,7 +1739,15 @@ Keep working here; \"in a pane\" means it will be on screen when they come back.
                 self.agent_ui();
             }
             #[cfg(windows)]
-            Then::Click(tab) => {
+            Then::SettleCheck(tab, el) => {
+                self.agent_settle(&id, Some(tab), out, SETTLE_MIN);
+                if let Some(Wait::Settle { check, .. }) = &mut self.agent.wait {
+                    *check = Some(el);
+                }
+                self.agent_ui();
+            }
+            Then::Checked(said) => self.agent_resolved(id, said + &out),
+            Then::Click(tab, el) => {
                 let p: Value = serde_json::from_str(&out).unwrap_or(Value::Null);
                 let (Some(x), Some(y)) = (p["x"].as_f64(), p["y"].as_f64()) else {
                     return self.agent_resolved(id, format!("error: couldn't find where to click ({})", clip(&out, 200)));
@@ -1697,7 +1760,7 @@ Keep working here; \"in a pane\" means it will be on screen when they come back.
                     ("Input.dispatchMouseEvent", ev("mouseReleased")),
                 ];
                 let msg = format!("clicked \"{}\"", p["label"].as_str().unwrap_or(""));
-                if let Err(e) = self.agent_input(i, &id, calls, msg, Then::Settle(tab)) {
+                if let Err(e) = self.agent_input(i, &id, calls, msg, Then::SettleCheck(tab, el)) {
                     self.agent_resolved(id, format!("error: {e}"));
                 }
             }
@@ -1744,11 +1807,11 @@ Keep working here; \"in a pane\" means it will be on screen when they come back.
                 self.agent.seq += 1;
                 self.agent_resolved(id, "error: the page didn't answer in time (it may be busy or still loading); try again".into());
             }
-            Some(Wait::Settle { id, tab, out, min, max }) => {
+            Some(Wait::Settle { id, tab, out, min, max, check }) => {
                 let i = tab.and_then(|t| self.idx(t));
                 let loading = i.is_some_and(|i| self.tabs[i].loading);
                 if loading && now < max {
-                    self.agent.wait = Some(Wait::Settle { id, tab, out, min, max });
+                    self.agent.wait = Some(Wait::Settle { id, tab, out, min, max, check });
                     self.agent.due = Some(now + Duration::from_millis(300));
                     return;
                 }
@@ -1759,6 +1822,13 @@ Keep working here; \"in a pane\" means it will be on screen when they come back.
                     if loading {
                         out += " (still loading)";
                     }
+                }
+                // A click: ask the page whether the thing is selected now.
+                if let (Some(n), Some(i)) = (check, i) {
+                    if let Err(e) = self.agent_js(i, &id, &format!("window.__ultraAI.check({n})"), Then::Checked(out.clone())) {
+                        self.agent_resolved(id, format!("{out}\n(couldn't check it: {e})"));
+                    }
+                    return;
                 }
                 self.agent_resolved(id, out);
             }
