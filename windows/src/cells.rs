@@ -45,6 +45,9 @@ pub struct Fmt {
     /// Which sides have a border: any of "t", "r", "b", "l".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bd: Option<String>,
+    /// Merged: this cell covers [columns, rows] from here (it's the top-left one).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub m: Option<[u32; 2]>,
 }
 
 fn hex_color(v: &Value) -> Option<String> {
@@ -65,6 +68,11 @@ impl Fmt {
             align: pick("align", &["l", "c", "r"]),
             nf: pick("nf", &["n2", "int", "pct", "usd"]),
             bd: (!bd.is_empty()).then_some(bd),
+            m: v["m"].as_array().and_then(|a| {
+                let n = |i: usize| a.get(i).and_then(|x| x.as_u64()).filter(|&x| x >= 1);
+                let (c, r) = (n(0)?.min(26) as u32, n(1)?.min(5000) as u32);
+                (c > 1 || r > 1).then_some([c, r])
+            }),
         }
     }
 }
@@ -220,6 +228,12 @@ mod tests {
         assert_eq!((s.widths["A"], s.widths["B"], s.widths.len()), (600, 140, 2));
         assert_eq!(list(&dir)[0]["filled"], 3);
         assert!(load(&dir, "../../evil").is_none() && !valid_id("../x") && !valid_addr("AA1") && valid_addr("Z5000") && !valid_addr("A5001"));
+        // Merged cells: kept when sane, clamped when too big, dropped when 1×1 or nonsense.
+        save(&dir, &id, &json!({ "title": "m", "rows": 100, "cells": {}, "fmt": { "A1": { "m": [3, 2] }, "B5": { "m": [99, 1] }, "C9": { "m": [1, 1] }, "D9": { "m": "x" } } })).unwrap();
+        let s = load(&dir, &id).unwrap();
+        assert_eq!(s.fmt["A1"].m, Some([3, 2]));
+        assert_eq!(s.fmt["B5"].m, Some([26, 1]));
+        assert!(!s.fmt.contains_key("C9") && !s.fmt.contains_key("D9"));
         delete(&dir, &id);
         assert!(list(&dir).is_empty());
         let _ = std::fs::remove_dir_all(&dir);

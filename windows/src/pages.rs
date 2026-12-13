@@ -351,6 +351,11 @@ body.wide { --acc: #9fe3d0; --rule: #c9cdd2; --line: #262626; --head: #1a1a1a; o
 .rz { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 5; }
 .rz:hover, body.resizing .rz { background: linear-gradient(var(--acc), var(--acc)) center / 2px 100% no-repeat; }
 body.resizing { cursor: col-resize; }
+#merges .mg { position: absolute; z-index: 1; pointer-events: none; box-sizing: border-box; background: #131313; color: #dedede; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0 8px; font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#merges .mg.tall { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; padding: 5px 8px; text-overflow: clip; }
+#merges .mg.num { text-align: right; font-variant-numeric: tabular-nums; }
+#merges .mg.bool { text-align: center; }
+#merges .mg.err { color: #ffb4ab; }
 #cur, #range { position: absolute; pointer-events: none; z-index: 1; box-sizing: border-box; border-radius: 2px; }
 #cur { border: 2px solid var(--acc); box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 12px rgba(159,227,208,.25); }
 #range { border: 1px solid var(--acc); background: rgba(159,227,208,.09); }
@@ -390,9 +395,10 @@ const CELL_BODY: &str = r#"<div id="sheet"><header class="chead"><a href="ultra:
 <span class="drop"><button data-t="fill" class="colorbtn" title="fill color"><svg viewBox="0 0 16 16"><path d="M3 8.5 7.5 4l4.5 4.5L8.5 12a1 1 0 0 1-1.4 0L3 8.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 2.5 7.5 4M13.2 10.2s1.1 1.4 1.1 2.1a1.1 1.1 0 0 1-2.2 0c0-.7 1.1-2.1 1.1-2.1Z" fill="currentColor" stroke="none"/></svg><span class="cline" id="fill-bar" style="background:transparent"></span></button><div class="menu swatches" data-for="fill"></div></span><i class="sep"></i>
 <button data-t="al" title="align left"><svg viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 7h7M2.5 10h11M2.5 13h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button data-t="ac" title="align center"><svg viewBox="0 0 16 16"><path d="M2.5 4h11M4.5 7h7M2.5 10h11M4.5 13h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button data-t="ar" title="align right"><svg viewBox="0 0 16 16"><path d="M2.5 4h11M6.5 7h7M2.5 10h11M6.5 13h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><i class="sep"></i>
 <span class="drop"><button data-t="border" title="border around the selection (outside edges only)"><svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1" stroke-dasharray="1 1.3" opacity=".5"/></svg></button><button data-t="menu" class="caret" title="more borders">▾</button><div class="menu"><button data-b="outer">outline the selection</button><button data-b="all">every cell</button><button data-b="none">remove borders</button></div></span>
+<button data-t="merge" title="merge: make the selected cells one big cell (again to split it)"><svg viewBox="0 0 16 16"><rect x="1.5" y="3.5" width="13" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 8h8M4 8l2-2M4 8l2 2M12 8l-2-2M12 8l-2 2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button data-t="clear" title="clear formatting"><svg viewBox="0 0 16 16"><path d="M4 3h8M8 3l-2 10M3 13h5M10.5 9.5l3 3m0-3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>
 <div class="fbar"><span id="ref">A1</span><span class="fx">fx</span><input id="fx" spellcheck="false" autocomplete="off" placeholder="a value, or a formula like =SUM(A1:A5)"></div>
-<div id="wrap"><table id="grid"></table><div id="range"></div><div id="cur"></div><input id="ed" spellcheck="false" autocomplete="off"></div>
+<div id="wrap"><table id="grid"></table><div id="merges"></div><div id="range"></div><div id="cur"></div><input id="ed" spellcheck="false" autocomplete="off"></div>
 <input id="sink" aria-label="sheet" autocomplete="off"></div>
 <div id="gone" style="display:none"><h1>Cell</h1><p id="gone-msg"></p><p><a href="ultra://cell">your sheets</a> · <a href="ultra://settings">settings</a></p></div>"#;
 
@@ -497,6 +503,14 @@ fn escape(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Writes the Cell page out for the headless test (ULTRA_CELL_HTML=path).
+    #[test]
+    fn cell_page_out() {
+        if let Some(p) = std::env::var_os("ULTRA_CELL_HTML") {
+            std::fs::write(p, html("ultra://cell/x")).unwrap();
+        }
+    }
 
     #[test]
     fn addresses() {

@@ -262,17 +262,52 @@
     mark(false);
   }
 
-  const range = () => ({ c0: Math.min(sel.c, anchor.c), c1: Math.max(sel.c, anchor.c), r0: Math.min(sel.r, anchor.r), r1: Math.max(sel.r, anchor.r) });
+  // Merged cells: the top-left cell's formatting has m: [columns, rows].
+  const merges = () => { const out = []; for (const k in fmt) { const m = fmt[k].m; const p = m && parseRef(k); if (p) out.push({ c0: p.c, r0: p.r, c1: Math.min(COLS - 1, p.c + m[0] - 1), r1: p.r + m[1] - 1 }); } return out; };
+  const mergeAt = (c, r) => merges().find((e) => c >= e.c0 && c <= e.c1 && r >= e.r0 && r <= e.r1) || null;
+  const extent = (c, r) => mergeAt(c, r) || { c0: c, r0: r, c1: c, r1: r };
+  // Where an arrow, Tab or Enter goes: past the whole merged cell.
+  const past = (c, r, dc, dr) => { const e = extent(c, r); return { c: dc > 0 ? e.c1 + 1 : dc < 0 ? e.c0 - 1 : c, r: dr > 0 ? e.r1 + 1 : dr < 0 ? e.r0 - 1 : r }; };
+  const range = () => {
+    let g = { c0: Math.min(sel.c, anchor.c), c1: Math.max(sel.c, anchor.c), r0: Math.min(sel.r, anchor.r), r1: Math.max(sel.r, anchor.r) };
+    const ms = merges();
+    for (let grown = true; grown;) {
+      grown = false;
+      for (const e of ms) {
+        if (e.c0 > g.c1 || e.c1 < g.c0 || e.r0 > g.r1 || e.r1 < g.r0) continue;
+        if (e.c0 < g.c0 || e.c1 > g.c1 || e.r0 < g.r0 || e.r1 > g.r1) { g = { c0: Math.min(g.c0, e.c0), c1: Math.max(g.c1, e.c1), r0: Math.min(g.r0, e.r0), r1: Math.max(g.r1, e.r1) }; grown = true; }
+      }
+    }
+    return g;
+  };
   const box = (c0, r0, c1, r1) => {
+    r1 = Math.min(r1, rows - 1);
     const a = td(c0, r0), b = td(c1, r1), w = wrap.getBoundingClientRect();
     const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
     return { left: ra.left - w.left + wrap.scrollLeft, top: ra.top - w.top + wrap.scrollTop, width: rb.right - ra.left, height: rb.bottom - ra.top };
   };
   const place = (el, b) => Object.assign(el.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' });
+  // Merged cells are drawn over the grid: one box with the top-left cell's text and look.
+  function drawMerges() {
+    const host = $('merges');
+    host.textContent = '';
+    for (const e of merges()) {
+      const src = td(e.c0, e.r0);
+      if (!src || e.r0 >= rows) continue;
+      const el = document.createElement('div'), b = box(e.c0, e.r0, e.c1, e.r1), s = src.style;
+      el.className = 'mg ' + src.className + (e.r1 > e.r0 ? ' tall' : '');
+      place(el, b);
+      Object.assign(el.style, { fontWeight: s.fontWeight, fontStyle: s.fontStyle, textDecoration: s.textDecoration, color: s.color, background: s.background, boxShadow: s.boxShadow, textAlign: s.textAlign });
+      if (e.r1 === e.r0) el.style.lineHeight = (b.height - 1) + 'px';
+      el.textContent = src.textContent;
+      host.appendChild(el);
+    }
+  }
   function mark(scroll = true) {
-    const g = range();
-    place(curBox, box(sel.c, sel.r, sel.c, sel.r));
-    const multi = g.c0 !== g.c1 || g.r0 !== g.r1;
+    drawMerges();
+    const g = range(), here = extent(sel.c, sel.r);
+    place(curBox, box(here.c0, here.r0, here.c1, here.r1));
+    const multi = g.c0 !== here.c0 || g.c1 !== here.c1 || g.r0 !== here.r0 || g.r1 !== here.r1;
     rangeBox.style.display = multi ? 'block' : 'none';
     if (multi) place(rangeBox, box(g.c0, g.r0, g.c1, g.r1));
     grid.querySelectorAll('th.hl').forEach((x) => x.classList.remove('hl'));
@@ -283,7 +318,7 @@
     if (document.activeElement !== fx) fx.value = cells[key(sel.c, sel.r)] || '';
     tools();
     if (scroll) {
-      const b = box(sel.c, sel.r, sel.c, sel.r), top = 26, left = HEAD_W;
+      const b = box(here.c0, here.r0, here.c0, here.r0), top = 26, left = HEAD_W;
       if (b.top - top < wrap.scrollTop) wrap.scrollTop = b.top - top;
       else if (b.top + b.height > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = b.top + b.height - wrap.clientHeight;
       if (b.left - left < wrap.scrollLeft) wrap.scrollLeft = b.left - left;
@@ -292,6 +327,9 @@
   }
   function select(c, r, extend) {
     sel = { c: Math.max(0, Math.min(COLS - 1, c)), r: Math.max(0, Math.min(rows - 1, r)) };
+    // A click or move into a merged cell lands on the merged cell itself (its top-left).
+    const e = !extend && mergeAt(sel.c, sel.r);
+    if (e) sel = { c: e.c0, r: e.r0 };
     if (!extend) anchor = { ...sel };
     if (sel.r >= rows - 5) growRows();
     mark();
@@ -342,7 +380,7 @@
     });
   }
   function startEdit(text) {
-    const b = box(sel.c, sel.r, sel.c, sel.r);
+    const e = extent(sel.c, sel.r), b = box(e.c0, e.r0, e.c1, e.r1);
     editing = { c: sel.c, r: sel.r };
     place(ed, { ...b, width: Math.max(b.width, 140) });
     ed.style.display = 'block';
@@ -359,8 +397,32 @@
     editing = null;
     ed.style.display = 'none';
     if (commit) setVal([[key(at.c, at.r), ed.value]]);
-    select(at.c + dc, at.r + dr);
+    const to = past(at.c, at.r, dc, dr);
+    select(to.c, to.r);
     sink.focus();
+  }
+  // Merge the selection into one cell (only the top-left cell's contents are kept), or split it.
+  function mergeToggle() {
+    const g = range(), here = mergeAt(sel.c, sel.r);
+    if (here && g.c0 === here.c0 && g.c1 === here.c1 && g.r0 === here.r0 && g.r1 === here.r1) {
+      const k = key(here.c0, here.r0), f = { ...fmt[k] };
+      delete f.m;
+      return change([['f', k, f]]);
+    }
+    if (g.c0 === g.c1 && g.r0 === g.r1) return;
+    const ak = key(g.c0, g.r0), list = [];
+    let lost = 0;
+    for (let r = g.r0; r <= g.r1; r++) for (let c = g.c0; c <= g.c1; c++) {
+      const k = key(c, r);
+      if (k === ak) continue;
+      if (cells[k]) { lost++; list.push(['v', k, '']); }
+      if (fmt[k] && fmt[k].m) { const f = { ...fmt[k] }; delete f.m; list.push(['f', k, f]); }
+    }
+    list.push(['f', ak, { ...(fmt[ak] || {}), m: [g.c1 - g.c0 + 1, g.r1 - g.r0 + 1] }]);
+    change(list);
+    sel = { c: g.c0, r: g.r0 }; anchor = { ...sel };
+    mark(false);
+    if (lost) { $('status').textContent = `merged: ${lost} other cell${lost > 1 ? 's' : ''} cleared (ctrl+z brings ${lost > 1 ? 'them' : 'it'} back)`; $('status').className = 'pill'; }
   }
   function clearRange() { const list = []; eachCell((c, r) => list.push([key(c, r), ''])); setVal(list); }
   function step(back) {
@@ -409,7 +471,8 @@
     else if (t === 'b' || t === 'i' || t === 'u') toggle(t);
     else if (t === 'al' || t === 'ac' || t === 'ar') { const a = t[1]; const cur = (fmt[key(sel.c, sel.r)] || {}).align; setFmt((f) => { f.align = cur === a ? null : a; }); }
     else if (t === 'border') borders('outer');
-    else if (t === 'clear') setFmt((f) => { for (const x in f) delete f[x]; });
+    else if (t === 'clear') setFmt((f) => { for (const x in f) if (x !== 'm') delete f[x]; });
+    else if (t === 'merge') mergeToggle();
     else if (t === 'menu') { const d = b.closest('.drop'); const was = d.classList.contains('open'); closeMenus(); if (!was) d.classList.add('open'); return; }
     else if (t === 'color' || t === 'fill') { const d = b.closest('.drop'); const was = d.classList.contains('open'); closeMenus(); if (!was) d.classList.add('open'); return; }
     sink.focus();
@@ -421,6 +484,7 @@
     for (const t of ['b', 'i', 'u']) document.querySelector(`[data-t="${t}"]`).classList.toggle('on', !!f[t]);
     for (const a of ['l', 'c', 'r']) document.querySelector(`[data-t="a${a}"]`).classList.toggle('on', f.align === a);
     $('nf').value = f.nf || '';
+    document.querySelector('[data-t="merge"]').classList.toggle('on', !!mergeAt(sel.c, sel.r));
     $('undo-b').disabled = !undo.length;
     $('redo-b').disabled = !redo.length;
   }
@@ -431,7 +495,8 @@
     const mv = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[k];
     if (mv) {
       if (mod) select(mv[0] < 0 ? 0 : mv[0] > 0 ? COLS - 1 : sel.c, mv[1] < 0 ? 0 : mv[1] > 0 ? rows - 1 : sel.r, e.shiftKey);
-      else select(sel.c + mv[0], sel.r + mv[1], e.shiftKey);
+      else if (e.shiftKey) select(sel.c + mv[0], sel.r + mv[1], true);
+      else { const to = past(sel.c, sel.r, mv[0], mv[1]); select(to.c, to.r); }
       e.preventDefault();
       return;
     }
@@ -442,7 +507,7 @@
     if (mod && (lk === 'b' || lk === 'i' || lk === 'u')) { toggle(lk); e.preventDefault(); return; }
     if (mod || e.altKey) return; // copy, paste and ULTRA's own shortcuts
     if (k === 'Enter' || k === 'F2') { startEdit(cells[key(sel.c, sel.r)] || ''); e.preventDefault(); }
-    else if (k === 'Tab') { select(sel.c + (e.shiftKey ? -1 : 1), sel.r); e.preventDefault(); }
+    else if (k === 'Tab') { const to = past(sel.c, sel.r, e.shiftKey ? -1 : 1, 0); select(to.c, to.r); e.preventDefault(); }
     else if (k === 'Delete' || k === 'Backspace') { clearRange(); e.preventDefault(); }
     else if (k === 'Home') { select(0, sel.r, e.shiftKey); e.preventDefault(); }
     else if (k === 'PageDown' || k === 'PageUp') { select(sel.c, sel.r + (k === 'PageDown' ? 20 : -20), e.shiftKey); e.preventDefault(); }
@@ -456,7 +521,7 @@
   });
   ed.addEventListener('blur', () => { if (editing) endEdit(true); });
   fx.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { setVal([[key(sel.c, sel.r), fx.value]]); select(sel.c, sel.r + 1); sink.focus(); e.preventDefault(); }
+    if (e.key === 'Enter') { setVal([[key(sel.c, sel.r), fx.value]]); const to = past(sel.c, sel.r, 0, 1); select(to.c, to.r); sink.focus(); e.preventDefault(); }
     else if (e.key === 'Escape') { fx.value = cells[key(sel.c, sel.r)] || ''; sink.focus(); e.preventDefault(); }
   });
   let dragging = false, resizing = null;
